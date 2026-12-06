@@ -11,6 +11,10 @@ requires-python = ">=3.9"
 license = {text = "MIT"}
 dependencies = []
 
+[project.optional-dependencies]
+# its own window, tray and global hotkey; without these GeekMcON still runs (in a browser window)
+desktop = ["pywebview>=5", "pystray>=0.19", "Pillow>=9"]
+
 [project.scripts]
 cekmecon = "cekmecon.__main__:main"
 geekmcon = "cekmecon.__main__:main"

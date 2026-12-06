@@ -34,6 +34,9 @@ if "$PY" -m venv "$VENV" >/dev/null 2>&1; then
   "$VENV/bin/python" -m pip install --quiet --upgrade pip >/dev/null 2>&1 || true
   "$VENV/bin/python" -m pip install --quiet --upgrade "$SRC"
   RUN="$VENV/bin/python"
+  if [[ "$(uname)" == "Darwin" ]]; then  # its own window (WKWebView) + menu bar icon; optional, else a browser window
+    "$VENV/bin/python" -m pip install --quiet --upgrade pywebview pystray pillow >/dev/null 2>&1 || echo "  (desktop window unavailable; GeekMcON will open in your browser)"
+  fi
 else
   echo "  (python venv unavailable; installing with pip --user)"
   "$PY" -m pip install --user --quiet --upgrade "$SRC" || "$PY" -m pip install --user --quiet --upgrade --break-system-packages "$SRC"

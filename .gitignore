@@ -9,3 +9,4 @@ __pycache__/
 shot-*.png
 apps/cekmecon/packaging/build/
 apps/cekmecon/packaging/out/
+apps/cekmecon/.venv/

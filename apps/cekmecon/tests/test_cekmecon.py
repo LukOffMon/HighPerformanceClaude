@@ -18,6 +18,8 @@ ROOT = Path(__file__).resolve().parents[1]
 TMP = tempfile.mkdtemp(prefix="cek-")
 os.environ.update(CEKMECON_HOME=f"{TMP}/state", CEKMECON_VAULT=f"{TMP}/vault", CEKMECON_NO_WINDOW="1", CEKMECON_NO_AUTOSTART="1", CEKMECON_NO_AUTOCONNECT="1")
 sys.path.insert(0, str(ROOT))
+for _stream in (sys.stdout, sys.stderr):  # like main(): a cp1252 console must not crash on ✓
+    _stream.reconfigure(errors="replace")
 
 from cekmecon import paths  # noqa: E402
 from cekmecon.organizer import Organizer, scan_project  # noqa: E402
@@ -188,6 +190,95 @@ class AppAndBridgeTests(unittest.TestCase):
         out2 = run_bridge([("cekmecon_search", {"query": "Stdlib"})])
         self.assertFalse(out2[2]["result"]["isError"], out2[2])
         self.assertIn("Decisions", out2[2]["result"]["content"][0]["text"])
+
+
+class FakeShell:
+    """Stands in for desktop.Shell: records what the server asks the native window to do."""
+    def __init__(self):
+        self.calls = []
+
+    def show(self, view="main", url=""):
+        self.calls.append(("show", view, url))
+
+    def pair_requested(self, client):
+        self.calls.append(("pair", client))
+
+
+class DesktopTests(unittest.TestCase):
+    """The native-shell contract, without opening a window (CI has no display)."""
+
+    @classmethod
+    def setUpClass(cls):
+        from cekmecon import server
+        cls.app = server.App(Vault(Path(TMP) / "v-desk", Path(TMP) / "i-desk.sqlite"), 0)
+        cls.httpd = server.LocalServer(("127.0.0.1", 0), server.make_handler(cls.app))
+        cls.app.port = cls.httpd.server_address[1]
+        cls.httpd.RequestHandlerClass = server.make_handler(cls.app)  # Host check needs the real port
+        cls.shell = FakeShell()
+        cls.app.shell = cls.shell
+        threading.Thread(target=cls.httpd.serve_forever, daemon=True).start()
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.httpd.shutdown()
+
+    def test_show_endpoint_reaches_the_window(self):
+        code, _ = req("POST", self.app.port, "/api/app/show", {"view": "quick", "url": "geekmcon://capture?text=hi"})
+        self.assertEqual(code, 200)
+        self.assertIn(("show", "quick", "geekmcon://capture?text=hi"), self.shell.calls)
+        req("POST", self.app.port, "/api/app/show", {"view": "<script>"})
+        self.assertEqual(self.shell.calls[-1][1], "main")  # unknown views fall back to the main window
+        self.assertEqual(req("POST", self.app.port, "/api/app/show", {}, {"Origin": "https://evil.example"})[0], 403)
+
+    def test_pairing_asks_the_window_and_pause_blocks_claude(self):
+        rid = self.app.request_pair("Claude Code", "/tmp/x", "pc")
+        self.assertIn(("pair", "Claude Code"), self.shell.calls)
+        self.app.answer_pair(rid, allow=True, always=False)
+        token = self.app.poll_pair(rid)["token"]
+        hdr = {"X-Cekmecon-Token": token}
+        self.assertEqual(req("POST", self.app.port, "/api/claude/status", {}, hdr)[0], 200)
+        self.app.paused = True
+        try:
+            code, body = req("POST", self.app.port, "/api/claude/status", {}, hdr)
+            self.assertEqual(code, 423)
+            self.assertIn("pausa", json.loads(body)["error"])
+        finally:
+            self.app.paused = False
+
+    def test_hotkey_parsing(self):
+        from cekmecon.desktop import parse_hotkey
+        mods, vk, label = parse_hotkey("ctrl+alt+space")
+        self.assertEqual((mods & 0xF, vk, label), (0x3, 0x20, "Ctrl+Alt+Espacio"))
+        self.assertEqual(parse_hotkey("Win+Shift+F9")[1], 0x78)
+        for bad in ("space", "ctrl+alt", "ctrl+banana", ""):
+            with self.assertRaises(ValueError):
+                parse_hotkey(bad)
+
+    def test_browser_fallback_switch(self):
+        from cekmecon import desktop
+        os.environ["CEKMECON_BROWSER_WINDOW"] = "1"
+        try:
+            self.assertIn("CEKMECON_BROWSER_WINDOW", desktop.unavailable_reason())
+        finally:
+            del os.environ["CEKMECON_BROWSER_WINDOW"]
+
+
+class UpdateTests(unittest.TestCase):
+    def test_checksum_verification(self):
+        import hashlib
+        from cekmecon.update import verify
+        d = Path(tempfile.mkdtemp(dir=TMP))
+        f = d / "Cekmecon-Setup-Windows.exe"
+        f.write_bytes(b"installer bytes")
+        good = hashlib.sha256(b"installer bytes").hexdigest()
+        sums = d / "SHA256SUMS.txt"
+        sums.write_text(f"{good}  Cekmecon-Setup-Windows.exe\n{'0' * 64}  Cekmecon-macOS.dmg\n")
+        self.assertEqual(verify(f, sums.as_uri()), "")
+        sums.write_text(f"{'f' * 64}  Cekmecon-Setup-Windows.exe\n")
+        self.assertIn("tampered", verify(f, sums.as_uri()))
+        sums.write_text(f"{good}  something-else.exe\n")
+        self.assertIn("not listed", verify(f, sums.as_uri()))
+        self.assertEqual(verify(f, ""), "")  # old releases without SHA256SUMS.txt still update
 
 
 if __name__ == "__main__":

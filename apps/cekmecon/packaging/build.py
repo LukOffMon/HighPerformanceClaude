@@ -5,7 +5,11 @@
   macOS   -> out/Cekmecon-macOS.dmg           (drag GeekMcON.app to Applications)
   Linux   -> out/Cekmecon-Linux-x86_64.tar.gz (binary + install-linux.sh)
 
-Needs: pip install pyinstaller  (Windows also needs Inno Setup 6: choco install innosetup)
+Needs: pip install pyinstaller, plus the desktop window on Windows/macOS: pip install pywebview pystray pillow
+(Windows also needs Inno Setup 6: choco install innosetup).
+Optional code signing (Windows): set CEKMECON_SIGN to a command with {file}, e.g.
+  signtool sign /fd sha256 /tr http://timestamp.digicert.com /td sha256 /f cert.pfx /p PASSWORD "{file}"
+Without it the build is unsigned and still works (Windows SmartScreen then warns on first run).
 """
 import os
 import platform
@@ -36,13 +40,47 @@ def pyinstaller(name: str, windowed: bool, onefile: bool = True, icon: str = "")
     subprocess.run(cmd + [str(HERE / "entry.py")], check=True)
 
 
+def sign(path: Path) -> None:
+    cmd = os.environ.get("CEKMECON_SIGN", "").strip()
+    if cmd:
+        subprocess.run(cmd.replace("{file}", str(path)), shell=True, check=True)
+        print(f"signed {path.name}")
+
+
+def version_file() -> Path:
+    """Windows version resource, so Task Manager and Properties say GeekMcON (not 'Cekmecon' or 'python')."""
+    nums = tuple((list(map(int, __version__.split(".")[:3])) + [0, 0, 0])[:3]) + (0,)
+    text = f"""VSVersionInfo(
+  ffi=FixedFileInfo(filevers={nums}, prodvers={nums}, mask=0x3f, flags=0x0, OS=0x40004, fileType=0x1, subtype=0x0, date=(0, 0)),
+  kids=[StringFileInfo([StringTable('040904B0', [
+    StringStruct('CompanyName', 'LukOffMon'),
+    StringStruct('FileDescription', 'GeekMcON'),
+    StringStruct('FileVersion', '{__version__}'),
+    StringStruct('InternalName', 'GeekMcON'),
+    StringStruct('OriginalFilename', 'Cekmecon.exe'),
+    StringStruct('ProductName', 'Toilet Bamboo Paper GeekMcON'),
+    StringStruct('ProductVersion', '{__version__}')])]),
+    VarFileInfo([VarStruct('Translation', [1033, 1200])])])
+"""
+    WORK.mkdir(parents=True, exist_ok=True)
+    f = WORK / "version.txt"
+    f.write_text(text, encoding="utf-8")
+    return f
+
+
 def windows() -> Path:
-    pyinstaller("Cekmecon", windowed=True, icon=str(UI / "icon.ico"))
-    pyinstaller("cekmecon-cli", windowed=False, icon=str(UI / "icon.ico"))
+    os.environ["CEKMECON_VERSION_FILE"] = str(version_file())
+    subprocess.run([sys.executable, "-m", "PyInstaller", "--noconfirm", "--clean", "--distpath", str(WORK / "dist"),
+                    "--workpath", str(WORK / "tmp"), str(HERE / "cekmecon.spec")], check=True)
+    dist = WORK / "dist" / "Cekmecon"
+    for exe in ("Cekmecon.exe", "cekmecon-cli.exe"):
+        sign(dist / exe)
     iscc = shutil.which("iscc") or r"C:\Program Files (x86)\Inno Setup 6\ISCC.exe"
-    subprocess.run([iscc, f"/DAppVersion={__version__}", f"/DSrcDir={WORK / 'dist'}", f"/DIconFile={UI / 'icon.ico'}",
+    subprocess.run([iscc, f"/DAppVersion={__version__}", f"/DSrcDir={dist}", f"/DIconFile={UI / 'icon.ico'}",
                     f"/O{OUT}", "/FCekmecon-Setup-Windows", str(HERE / "cekmecon.iss")], check=True)
-    return OUT / "Cekmecon-Setup-Windows.exe"
+    setup = OUT / "Cekmecon-Setup-Windows.exe"
+    sign(setup)
+    return setup
 
 
 def macos() -> Path:

@@ -23,6 +23,26 @@
   const THEMES = ["", "light", "dark"], THEME_NAMES = { "": "automático", light: "claro", dark: "oscuro" };
   function applyTheme(t) { if (t) document.documentElement.dataset.theme = t; else delete document.documentElement.dataset.theme; $("#themeBtn").title = "Tema: " + THEME_NAMES[t]; }
   applyTheme(localGet("theme") || "");
+  /* ---------- quick-capture window (desktop app, global hotkey): only the capture box ---------- */
+  const QS = new URLSearchParams(location.search);
+  if (QS.get("view") === "quick" && !WEB) {
+    document.documentElement.classList.add("quick");
+    const inp = $("#captureInput"), form = $("#captureForm"), HINT = "<b>Captura rápida</b> · Enter la guarda en la nota de hoy · Esc cierra";
+    const hint = document.createElement("div");
+    hint.className = "quick-hint pywebview-drag-region"; hint.innerHTML = HINT;
+    form.before(hint);
+    const close = () => { inp.value = ""; hint.innerHTML = HINT; if (window.pywebview) pywebview.api.quick_done(); };
+    window.GeekMcON = { quickFocus(t) { if (t) inp.value = t; setTimeout(() => inp.focus(), 30); }, handleUrl() { } };
+    form.addEventListener("submit", async e => {
+      e.preventDefault();
+      const text = inp.value.trim(); if (!text) return inp.focus();
+      try { await api("/api/capture", { text }); hint.innerHTML = "<b>✓ Guardado</b> en la nota de hoy"; setTimeout(close, 500); }
+      catch (err) { hint.textContent = "No se pudo guardar: " + err.message; }
+    });
+    document.addEventListener("keydown", e => { if (e.key === "Escape") close(); });
+    GeekMcON.quickFocus(QS.get("text") || "");
+    return;
+  }
   $("#themeBtn").onclick = () => { const t = THEMES[(THEMES.indexOf(localGet("theme") || "") + 1) % 3]; localSet("theme", t); applyTheme(t); toast("Tema " + THEME_NAMES[t]); };
   $("#sideBtn").onclick = () => { const o = $("#side").classList.toggle("open"); $("#sideBtn").setAttribute("aria-expanded", String(o)); };
   function netStatus() {
@@ -482,6 +502,65 @@
           say(`Hay una versión nueva de GeekMcON (${m.slice(1).join(".")}). Para actualizar, en PowerShell: irm https://raw.githubusercontent.com/LukOffMon/HighPerformanceClaude/main/apps/cekmecon/update.ps1 | iex  (o en la terminal: cekmecon update)`, "celebrate");
       }).catch(() => { });
   }
+
+  /* ---------- desktop app: settings, geekmcon:// links, drag and drop ---------- */
+  async function refreshSettings() {
+    const i = await pywebview.api.info();
+    $("#setAutostart").checked = i.autostart; $("#setTray").checked = i.close_to_tray; $("#setTray").disabled = !i.tray;
+    $("#setPaused").checked = i.paused; $("#setHotkey").value = i.hotkey;
+    $("#hkRow").classList.toggle("hidden", !i.hotkey_supported);
+    $("#hkState").textContent = i.hotkey_ok ? "✓ activo" : "✗ no registrado (otra app lo usa)";
+    $("#setInfo").textContent = `GeekMcON ${i.version} · ventana nativa${i.webview ? " (WebView2 " + i.webview + ")" : ""}`;
+    return i;
+  }
+  async function setSetting(name, value) {
+    try { await pywebview.api.set_setting(name, value); toast("Guardado"); }
+    catch (e) { toast(String(e.message || e)); }
+    refreshSettings();
+  }
+  function initNative() {
+    if (WEB || document.documentElement.classList.contains("is-native")) return;
+    document.documentElement.classList.add("is-native");
+    $("#settingsBtn").onclick = async () => { await refreshSettings(); $("#settings").classList.remove("hidden"); };
+    $("#setAutostart").onchange = e => setSetting("autostart", e.target.checked);
+    $("#setTray").onchange = e => setSetting("close_to_tray", e.target.checked);
+    $("#setPaused").onchange = e => setSetting("paused", e.target.checked);
+    $("#setHotkeySave").onclick = () => setSetting("hotkey", $("#setHotkey").value.trim());
+  }
+  if (window.pywebview) initNative(); else addEventListener("pywebviewready", initNative);
+
+  window.GeekMcON = {
+    /* geekmcon://open?path=…|title=…  ·  search?q=…  ·  capture?text=… (fills the box; never saves by itself)  ·  daily */
+    async handleUrl(url) {
+      let u; try { u = new URL(url); } catch { return; }
+      const action = (u.host || u.pathname).replace(/^\/+|\/+$/g, "").toLowerCase(), p = u.searchParams;
+      if (action === "open") {
+        const path = p.get("path") || (p.get("title") ? (await api("/api/resolve?title=" + encodeURIComponent(p.get("title")))).path : "");
+        if (path) openNote(path); else toast("No encontré esa nota");
+      } else if (action === "search") {
+        openPalette(); $("#palInput").value = p.get("q") || ""; $("#palInput").dispatchEvent(new Event("input"));
+      } else if (action === "capture") {
+        $("#captureInput").value = p.get("text") || ""; $("#captureInput").focus();
+      } else if (action === "daily") $("#dailyBtn").onclick();
+    },
+    quickFocus() { $("#captureInput").focus(); },
+  };
+
+  /* drop .md / .txt files on the window: they become notes in the Inbox */
+  addEventListener("dragover", e => { if (e.dataTransfer && [...e.dataTransfer.types].includes("Files")) { e.preventDefault(); document.body.classList.add("dropping"); } });
+  addEventListener("dragleave", e => { if (!e.relatedTarget) document.body.classList.remove("dropping"); });
+  addEventListener("drop", async e => {
+    document.body.classList.remove("dropping");
+    const files = [...(e.dataTransfer ? e.dataTransfer.files : [])];
+    if (!files.length) return;
+    e.preventDefault();
+    const ok = files.filter(f => /\.(md|markdown|txt)$/i.test(f.name) && f.size < 5e6);
+    if (!ok.length) return toast("Suelta archivos .md o .txt");
+    let last = "";
+    for (const f of ok) last = (await api("/api/note/new", { title: f.name.replace(/\.[^.]+$/, ""), body: await f.text(), folder: "Inbox" })).path;
+    await load(); if (ok.length === 1) openNote(last);
+    say(`Importé ${ok.length} nota${ok.length > 1 ? "s" : ""} al Inbox.${files.length > ok.length ? " Ignoré los archivos que no son .md o .txt." : ""}`, "celebrate");
+  });
 
   netStatus();
   load().then(st => { connectEvents(); say(WEB ? "¡Hola! Soy Rollito. Esta es la versión web: todo se guarda en este navegador." : "¡Hola! Soy Rollito. Te aviso de todo lo que Claude haga en tu cajón.", "wave"); checkUpdate(st && st.version); })

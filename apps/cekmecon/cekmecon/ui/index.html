@@ -24,6 +24,7 @@
     <button id="clientsBtn" class="local-only" title="Conexiones con Claude">🔌 Claude <span id="clientCount" class="pill">0</span></button>
     <button id="importBtn" class="web-only" title="Importar una carpeta de notas .md">⬆ Importar</button>
     <button id="exportBtn" class="web-only" title="Descargar todas tus notas en un .zip">⬇ Exportar</button>
+    <button id="settingsBtn" class="ghost native-only" title="Ajustes de la app" aria-label="Ajustes">⚙</button>
     <button id="themeBtn" class="ghost" title="Tema: automático / claro / oscuro" aria-label="Cambiar tema">◐</button>
     <span id="netDot" class="net" title=""></span>
   </nav>
@@ -97,6 +98,19 @@
     <p class="muted" id="pairWhere"></p>
     <p>Podrá leer tus notas, guardar decisiones y lecciones, y ordenar los cajones. Nunca toca archivos fuera de tu bóveda.</p>
     <div class="pair-actions"><button class="primary" id="pairAlways">Permitir siempre</button><button id="pairOnce">Solo esta sesión</button><button class="ghost" id="pairDeny">Rechazar</button></div>
+  </div>
+</div>
+<div id="settings" class="overlay hidden" role="dialog" aria-label="Ajustes">
+  <div class="card-box"><div class="graph-head"><b>Ajustes</b><button class="ghost" data-close>✕</button></div>
+    <div class="settings">
+      <label><input type="checkbox" id="setAutostart"> Iniciar GeekMcON con el sistema (queda oculto en la bandeja)</label>
+      <label><input type="checkbox" id="setTray"> Al cerrar la ventana, seguir en la bandeja (Claude no pierde su memoria)</label>
+      <label><input type="checkbox" id="setPaused"> Pausar el acceso de Claude</label>
+      <div id="hkRow" class="hk">Atajo global de captura rápida
+        <input id="setHotkey" placeholder="ctrl+alt+space" spellcheck="false" aria-label="Atajo global"><button id="setHotkeySave">Guardar</button>
+        <small id="hkState" class="muted"></small></div>
+      <p class="muted" id="setInfo"></p>
+    </div>
   </div>
 </div>
 <div id="help" class="overlay hidden" role="dialog" aria-label="Atajos de teclado">
