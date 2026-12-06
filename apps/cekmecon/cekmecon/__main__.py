@@ -1,7 +1,9 @@
 """GeekMcON command line.
 
   cekmecon                      open the app (starts it if needed)
+  cekmecon --tray               start hidden in the tray (same as --no-window; used by "start with the system")
   cekmecon --no-window          run in the background (the MCP bridge does this when needed)
+  cekmecon geekmcon://open?path=Inbox/x.md   open a geekmcon:// link (also: search?q=…, capture?text=…, daily)
   cekmecon --vault PATH         use PATH as the vault from now on (an existing Obsidian vault works)
   cekmecon connect              register GeekMcON with Claude Code (user scope) and install its skill
   cekmecon disconnect           remove it from Claude Code and forget the saved token
@@ -88,11 +90,15 @@ def main(argv=None) -> int:
             stream.reconfigure(errors="replace")  # never crash on a console that cannot print ✓ or Ç
         except (AttributeError, ValueError):
             pass
+    argv = list(sys.argv[1:] if argv is None else argv)
+    links = [x for x in argv if x.lower().startswith("geekmcon:")]
+    argv = [x for x in argv if x not in links]
     ap = argparse.ArgumentParser(prog="cekmecon", description=f"{APP_NAME}: Claude's local memory drawer.")
     ap.add_argument("command", nargs="?", default="open", choices=["open", "mcp", "connect", "disconnect", "status", "update"])
     ap.add_argument("--check", action="store_true", help="update: only say whether a newer version exists")
     ap.add_argument("--force", action="store_true", help="update: reinstall even if already up to date")
     ap.add_argument("--no-window", action="store_true", help="run without opening the window")
+    ap.add_argument("--tray", action="store_true", help="start hidden in the tray")
     ap.add_argument("--vault", default="", help="vault folder to use from now on")
     ap.add_argument("--port", type=int, default=DEFAULT_PORT)
     ap.add_argument("--version", action="version", version=__version__)
@@ -114,9 +120,8 @@ def main(argv=None) -> int:
     if a.command == "update":
         from .update import run
         return run(check_only=a.check, force=a.force)
-    from .server import serve
-    serve(a.port, window=not a.no_window)
-    return 0
+    from .desktop import run
+    return run(a.port, hidden=a.no_window or a.tray, url=links[0] if links else "")
 
 
 if __name__ == "__main__":
