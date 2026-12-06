@@ -31,6 +31,9 @@ $PyExe = $py[0]; $PyArgs = @($py | Select-Object -Skip 1)
 
 & $PyExe @PyArgs -m pip install --user --upgrade --quiet $Src
 if ($LASTEXITCODE -ne 0) { throw "pip install failed" }
+# its own window (WebView2), tray and hotkey; if this fails GeekMcON still runs, in a browser window
+& $PyExe @PyArgs -m pip install --user --upgrade --quiet pywebview pystray pillow
+if ($LASTEXITCODE -ne 0) { Write-Warning "Could not install the desktop window (pywebview); GeekMcON will open in your browser instead." }
 
 $info = & $PyExe @PyArgs -c "import sys, os, cekmecon; d=os.path.dirname(sys.executable); print(os.path.join(d,'pythonw.exe')); print(sys.executable); print(os.path.join(os.path.dirname(cekmecon.__file__),'ui','icon.ico'))"
 $Pythonw, $Python, $Icon = $info[0], $info[1], $info[2]

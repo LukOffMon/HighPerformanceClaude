@@ -23,6 +23,8 @@ jobs:
     # macOS runners are sometimes never assigned (capacity); that must not block the Windows/Linux release.
     continue-on-error: ${{ matrix.os == 'macos-latest' }}
     timeout-minutes: 30
+    env:
+      HAS_CERT: ${{ secrets.WINDOWS_CERT_PFX != '' }}  # optional: base64 .pfx + WINDOWS_CERT_PASSWORD secrets sign the Windows build
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -32,6 +34,20 @@ jobs:
         run: python -m unittest discover -s apps/cekmecon/tests -v
       - name: Install PyInstaller
         run: python -m pip install pyinstaller==6.11.1
+      - name: Install the desktop window (Windows, macOS)
+        if: runner.os != 'Linux'
+        run: python -m pip install "pywebview>=5,<7" "pystray>=0.19" "Pillow>=9"
+      - name: Optional code signing certificate
+        if: runner.os == 'Windows' && env.HAS_CERT == 'true'
+        shell: pwsh
+        env:
+          CERT_B64: ${{ secrets.WINDOWS_CERT_PFX }}
+          CERT_PASSWORD: ${{ secrets.WINDOWS_CERT_PASSWORD }}
+        run: |
+          $pfx = Join-Path $env:RUNNER_TEMP "cert.pfx"
+          [IO.File]::WriteAllBytes($pfx, [Convert]::FromBase64String($env:CERT_B64))
+          $signtool = (Get-ChildItem "C:\Program Files (x86)\Windows Kits\10\bin" -Recurse -Filter signtool.exe | Where-Object FullName -match "x64" | Select-Object -Last 1).FullName
+          "CEKMECON_SIGN=""$signtool"" sign /fd sha256 /tr http://timestamp.digicert.com /td sha256 /f ""$pfx"" /p ""$env:CERT_PASSWORD"" ""{file}""" >> $env:GITHUB_ENV
       - name: Install Inno Setup
         if: runner.os == 'Windows'
         shell: pwsh
@@ -45,7 +61,7 @@ jobs:
           CEKMECON_VAULT: ${{ runner.temp }}/cekvault
         run: |
           case "$RUNNER_OS" in
-            Windows) EXE="apps/cekmecon/packaging/build/dist/cekmecon-cli.exe" ;;
+            Windows) EXE="apps/cekmecon/packaging/build/dist/Cekmecon/cekmecon-cli.exe" ;;
             macOS)   EXE="apps/cekmecon/packaging/build/dist/Cekmecon.app/Contents/MacOS/Cekmecon" ;;
             Linux)   EXE="apps/cekmecon/packaging/build/dist/cekmecon" ;;
           esac
@@ -76,6 +92,8 @@ jobs:
             gh release download --repo "$GITHUB_REPOSITORY" --pattern Cekmecon-macOS.dmg --dir out || echo "no previous macOS build"
           fi
           ls -la out
+      - name: Checksums (cekmecon update verifies them)
+        run: cd out && sha256sum Cekmecon-* > SHA256SUMS.txt && cat SHA256SUMS.txt
       - name: Version
         id: v
         run: echo "version=$(python3 -c 'import re;print(re.search(r"__version__ = \"(.+?)\"", open("apps/cekmecon/cekmecon/__init__.py").read()).group(1))')" >> "$GITHUB_OUTPUT"

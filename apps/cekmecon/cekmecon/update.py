@@ -7,6 +7,7 @@
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import subprocess
@@ -50,6 +51,33 @@ def download(url: str, name: str) -> Path:
     return dst
 
 
+SUMS = "SHA256SUMS.txt"
+
+
+def verify(file: Path, sums_url: str) -> str:
+    """Check the download against SHA256SUMS.txt published with the release. '' if fine, else what is wrong."""
+    if not sums_url:
+        print("! This release publishes no SHA256SUMS.txt; skipping the checksum check.")
+        return ""
+    req = urllib.request.Request(sums_url, headers={"User-Agent": "cekmecon-updater"})
+    try:
+        with urllib.request.urlopen(req, timeout=30) as r:
+            sums = r.read().decode("utf-8", "replace")
+    except OSError as e:
+        return f"Could not download the checksums ({e})."
+    want = next((line.split()[0].lower() for line in sums.splitlines() if line.strip().endswith(file.name)), "")
+    if not want:
+        return f"{file.name} is not listed in {SUMS}."
+    h = hashlib.sha256()
+    with open(file, "rb") as f:
+        while chunk := f.read(1 << 20):
+            h.update(chunk)
+    if h.hexdigest() != want:
+        return f"The download is corrupt or was tampered with (SHA-256 {h.hexdigest()[:12]}… ≠ {want[:12]}…)."
+    print("✓ SHA-256 verified.")
+    return ""
+
+
 def run(check_only: bool = False, force: bool = False) -> int:
     frozen = getattr(sys, "frozen", False)
     try:
@@ -69,6 +97,8 @@ def run(check_only: bool = False, force: bool = False) -> int:
         res = subprocess.run([sys.executable, "-m", "pip", "install", "--user", "--upgrade", "--quiet", SOURCE])
         if res.returncode != 0:
             return res.returncode
+        if sys.platform in ("win32", "darwin"):  # the native window; optional, GeekMcON falls back to a browser window
+            subprocess.run([sys.executable, "-m", "pip", "install", "--user", "--upgrade", "--quiet", "pywebview", "pystray", "pillow"])
         print("✓ Updated. Close and reopen GeekMcON to use the new version.")
         return 0
 
@@ -77,6 +107,10 @@ def run(check_only: bool = False, force: bool = False) -> int:
         print(f"The latest release has no {ASSET} yet. Download it later from https://github.com/{REPO}/releases")
         return 1
     file = download(url, ASSET)
+    problem = verify(file, assets.get(SUMS, ""))
+    if problem:
+        print(f"✗ {problem} Nothing was installed.")
+        return 1
     if sys.platform == "win32":
         # Detached so this console program (cekmecon-cli.exe) can exit and let the installer replace it.
         flags = 0x00000008 | 0x00000200  # DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP
