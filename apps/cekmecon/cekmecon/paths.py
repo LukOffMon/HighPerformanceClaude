@@ -18,7 +18,7 @@ def state_dir() -> Path:
 
 def read_json(path: Path, default):
     try:
-        return json.loads(path.read_text(encoding="utf-8"))
+        return json.loads(path.read_text(encoding="utf-8-sig"))  # tolerate a BOM (PowerShell, Notepad)
     except (OSError, ValueError):
         return default
 

@@ -52,6 +52,15 @@ class App:
         self.clients_path = paths.state_dir() / "clients.json"
         self.org = Organizer(vault, self.emit)
         self.last_ui_seen = 0.0
+        self.paused = False   # "Pausar a Claude" in the tray: Claude calls get a clear refusal until resumed
+        self.shell = None     # the native desktop shell (desktop.Shell) when the app runs in its own window
+
+    def show(self, view: str = "main", url: str = "") -> None:
+        """Bring the window forward: the native shell when there is one, else the browser fallback."""
+        if self.shell:
+            self.shell.show(view, url)
+        else:
+            open_window(self.port)
 
     # ---------- activity ----------
     def emit(self, kind: str, text: str, mood: str = "idle", **extra) -> None:
@@ -87,7 +96,9 @@ class App:
             rid = secrets.token_hex(6)
             self.pending[rid] = {"id": rid, "client": client[:60], "cwd": cwd[:300], "host": host[:80], "created": time.time(), "status": "pending"}
         self.emit("pair", f"{client[:40]} pide permiso para abrir tu cajón", mood="alert", request=self.pending[rid])
-        if time.time() - self.last_ui_seen > 20:
+        if self.shell:
+            self.shell.pair_requested(client[:40])
+        elif time.time() - self.last_ui_seen > 20:
             open_window(self.port)
         return rid
 
@@ -183,7 +194,8 @@ def find_app_browser() -> list:
 
 
 def open_window(port: int) -> None:
-    """Open the app in its own chromeless window when a Chromium browser exists, else in the default browser."""
+    """Fallback only (no native webview available): a chromeless Chromium window, else the default browser.
+    The normal path is the native window in desktop.py."""
     if os.environ.get("CEKMECON_NO_WINDOW"):
         return
     url = f"http://127.0.0.1:{port}/"
@@ -326,6 +338,10 @@ def make_handler(app: App):
             q = urllib.parse.parse_qs(u.query)
             try:
                 a = self.body()
+                if u.path == "/api/app/show":  # a second launch, the tray-less CLI or a geekmcon:// link: bring the window forward
+                    view = a.get("view") if a.get("view") in ("main", "quick") else "main"
+                    app.show(view, str(a.get("url") or "")[:2000])
+                    return self.send(200, {"ok": True})
                 if u.path == "/api/pair":
                     return self.send(200, {"request_id": app.request_pair(str(a.get("client") or "Claude"), str(a.get("cwd") or ""), str(a.get("host") or ""))})
                 if u.path.startswith("/api/claude/"):
@@ -333,6 +349,8 @@ def make_handler(app: App):
                     who = app.check_token(tok)
                     if not who:
                         return self.send(401, {"error": "not paired", "pair": "/api/pair"})
+                    if app.paused:
+                        return self.send(423, {"error": "GeekMcON está en pausa: el usuario pausó el acceso de Claude desde la bandeja. Sigue sin memoria o pídele que lo reanude."})
                     return self.send(200, app.claude(u.path.rsplit("/", 1)[-1], a, who.get("name", "Claude")))
                 if not self.ui_ok(q):
                     return
@@ -424,13 +442,8 @@ def auto_connect(app: "App") -> None:
         app.emit("setup", "Me registré en Claude Code. La próxima vez que lo uses, te pediré permiso una sola vez.", mood="celebrate")
 
 
-def serve(port: int = DEFAULT_PORT, window: bool = True, vault_root: str = "") -> None:
-    running = already_running()
-    if running:
-        print(f"GeekMcON is already running on http://127.0.0.1:{running}/")
-        if window:
-            open_window(running)
-        return
+def start(port: int = DEFAULT_PORT, vault_root: str = "") -> tuple:
+    """Start the local server in a background thread. Returns (app, httpd); stop it with stop()."""
     vault = Vault(Path(vault_root).expanduser() if vault_root else None)
     httpd = None
     for p in [port] + list(range(port + 1, port + 20)):
@@ -446,8 +459,6 @@ def serve(port: int = DEFAULT_PORT, window: bool = True, vault_root: str = "") -
     paths.write_json(paths.running_file(), {"port": app.port, "pid": os.getpid(), "instance": app.instance, "vault": str(vault.root)})
     app.emit("hello", "¡Hola! Cuido la memoria de Claude. Esperando trabajo…", mood="wave")
     print(f"{APP_NAME} {__version__} — http://127.0.0.1:{app.port}/  (vault: {vault.root})")
-    if window:
-        threading.Timer(0.4, open_window, args=(app.port,)).start()
 
     def watch():  # notice edits made in Obsidian/VS Code
         while True:
@@ -460,13 +471,39 @@ def serve(port: int = DEFAULT_PORT, window: bool = True, vault_root: str = "") -
 
     threading.Thread(target=watch, daemon=True).start()
     threading.Thread(target=auto_connect, args=(app,), daemon=True).start()
+    threading.Thread(target=httpd.serve_forever, daemon=True, name="cekmecon-http").start()
+    return app, httpd
+
+
+def stop(app: "App", httpd) -> None:
     try:
-        httpd.serve_forever()
+        httpd.shutdown()
+    except Exception:
+        pass
+    try:
+        if paths.read_json(paths.running_file(), {}).get("instance") == app.instance:
+            paths.running_file().unlink()
+    except OSError:
+        pass
+
+
+def serve(port: int = DEFAULT_PORT, window: bool = True, vault_root: str = "", notice: str = "") -> None:
+    """Headless/fallback mode: the server in the foreground, the window (if any) in a browser."""
+    running = already_running()
+    if running:
+        print(f"GeekMcON is already running on http://127.0.0.1:{running}/")
+        if window:
+            open_window(running)
+        return
+    app, httpd = start(port, vault_root)
+    if notice:
+        app.emit("setup", f"Modo de respaldo: abrí GeekMcON en el navegador porque no pude usar su ventana propia ({notice}).", mood="think")
+    if window:
+        threading.Timer(0.4, open_window, args=(app.port,)).start()
+    try:
+        while True:
+            time.sleep(3600)
     except KeyboardInterrupt:
         pass
     finally:
-        try:
-            if paths.read_json(paths.running_file(), {}).get("instance") == app.instance:
-                paths.running_file().unlink()
-        except OSError:
-            pass
+        stop(app, httpd)
