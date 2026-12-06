@@ -21,7 +21,9 @@ UninstallDisplayIcon={app}\Cekmecon.exe
 Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
-CloseApplications=yes
+; force: the MCP bridges (cekmecon-cli.exe) that Claude Code sessions keep open are console programs
+; with no window, so a polite close fails and a silent update would abort
+CloseApplications=force
 
 [Languages]
 Name: "es"; MessagesFile: "compiler:Languages\Spanish.isl"
@@ -82,9 +84,9 @@ end;
 { GeekMcON draws its window with Microsoft Edge WebView2 (preinstalled on Windows 11 and updated Windows 10). }
 function WebView2Installed: Boolean;
 begin
-  Result := HasPv(HKLM, 'SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients' + WV2)
-    or HasPv(HKLM, 'SOFTWARE\Microsoft\EdgeUpdate\Clients' + WV2)
-    or HasPv(HKCU, 'Software\Microsoft\EdgeUpdate\Clients' + WV2);
+  Result := HasPv(HKLM, 'SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients\' + WV2)
+    or HasPv(HKLM, 'SOFTWARE\Microsoft\EdgeUpdate\Clients\' + WV2)
+    or HasPv(HKCU, 'Software\Microsoft\EdgeUpdate\Clients\' + WV2);
 end;
 
 function OnDownloadProgress(const Url, FileName: String; const Progress, ProgressMax: Int64): Boolean;
