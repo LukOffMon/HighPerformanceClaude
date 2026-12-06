@@ -14,7 +14,7 @@
   --accent:#3fd27a;--accent2:#7fe6a5;--accent-ink:#06210f;--soft:#143a24;--paper:#0f1a13;--shadow:0 10px 30px rgba(0,0,0,.45);color-scheme:dark;
 }
 :root[data-theme=light]{color-scheme:light}
-.is-local .web-only,.is-web .local-only{display:none!important}
+.is-local .web-only,.is-web .local-only,html:not(.is-native) .native-only{display:none!important}
 button:focus-visible,a:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:14px/1.5 var(--sans)}
@@ -163,3 +163,16 @@ textarea{resize:none;border:0;outline:0;padding:26px 30px;background:var(--paper
   .buddy{right:8px;bottom:58px}.buddy #buddyMount{transform:scale(.7);transform-origin:100% 100%}.bubble{max-width:62vw;margin-bottom:40px}
   .capture{padding:8px 10px}#captureBtn{display:none}
 }
+/* desktop app: settings, drop target, quick-capture window */
+.settings{display:flex;flex-direction:column;gap:12px;padding:6px 2px}
+.settings label{display:flex;gap:10px;align-items:center;cursor:pointer}
+.settings .hk{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.settings .hk input{font:13px var(--mono,monospace);color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:5px 9px;width:170px}
+body.dropping::after{content:"Suelta aquí tus .md o .txt: van al Inbox";position:fixed;inset:12px;display:grid;place-items:center;border:3px dashed var(--accent);border-radius:18px;background:color-mix(in srgb,var(--bg) 82%,transparent);font-size:20px;font-weight:600;z-index:99;pointer-events:none}
+html.quick,html.quick body{overflow:hidden;background:var(--panel)}
+html.quick .top,html.quick .side,html.quick .right,html.quick .center-main,html.quick #buddy,html.quick #micBtn{display:none!important}
+html.quick .layout{display:block;height:100%}
+html.quick .center{height:100%;justify-content:center;gap:10px;padding:14px 18px;background:var(--panel);border:1px solid var(--line);border-radius:10px}
+html.quick .capture{padding:0;border:0;background:transparent}
+html.quick .capture input{font-size:17px;padding:11px 14px}
+html.quick .quick-hint{color:var(--muted);font-size:12.5px;user-select:none;cursor:move}
