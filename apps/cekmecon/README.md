@@ -16,7 +16,7 @@ Sitio: https://lukoffmon.github.io/HighPerformanceClaude/cekmecon/ · **Versión
 | macOS (Apple Silicon) | [Cekmecon-macOS.dmg](https://github.com/LukOffMon/HighPerformanceClaude/releases/latest/download/Cekmecon-macOS.dmg) — arrastra GeekMcON a Aplicaciones. La primera vez: *Ajustes → Privacidad y seguridad → Abrir igualmente* |
 | Linux x86_64 | [Cekmecon-Linux-x86_64.tar.gz](https://github.com/LukOffMon/HighPerformanceClaude/releases/latest/download/Cekmecon-Linux-x86_64.tar.gz) — descomprime y ejecuta `./install-linux.sh` |
 
-Programa autónomo: no necesita Python. Al abrirlo por primera vez se registra solo en Claude Code. Los binarios los compila `.github/workflows/cekmecon-release.yml` (PyInstaller + Inno Setup) y se publican en GitHub Releases en cada push a `main`.
+Programa autónomo: no necesita Python. Desde la 1.3 abre en **su propia ventana** (no en el navegador): icono en la barra de tareas, vive en la bandeja al cerrarla y se abre una sola vez. Al abrirlo por primera vez se registra solo en Claude Code. Los binarios los compila `.github/workflows/cekmecon-release.yml` (PyInstaller + Inno Setup) y se publican en GitHub Releases en cada push a `main`.
 
 ## Actualizar
 
@@ -52,7 +52,9 @@ Desde entonces cada sesión en esa PC entra sola. Si la app está cerrada, el pu
 - **Paquetes de memoria con tope de tokens**: perfil + brief + mapa + tareas abiertas + decisiones recientes + lecciones + notas que coinciden con la tarea, en ~1.500 tokens.
 - **Búsqueda con ranking** (SQLite FTS5 / BM25, sin acentos), enlaces `[[wiki]]`, #etiquetas y enlaces entrantes.
 - **Neuronas** (`Alt+G`): tu memoria como red viva de partículas. Nueve formas que se transforman entre sí (cerebro 3D, neurona con dendritas y un axón de tareas abiertas, red de fuerzas, galaxia, clústeres, matriz de espacios, rueda temporal, calendario día a día, corriente), sinapsis que se encienden por los enlaces, color por proyecto/carpeta/tipo/edad, buscar y resaltar, aislar un espacio, clic para abrir la nota.
-- **Captura rápida** (`Alt+C`), siempre abajo: escribe o dicta (🎙) y se guarda con la hora en la nota de hoy.
+- **Captura rápida** (`Alt+C`), siempre abajo: escribe o dicta (🎙) y se guarda con la hora en la nota de hoy. Desde cualquier programa: `Ctrl+Alt+Espacio` abre una ventanita flotante solo para capturar (se cambia en ⚙ Ajustes).
+- **Bandeja** (app de escritorio): abrir, captura rápida, nota del día, **pausar a Claude**, iniciar con el sistema y salir. El icono avisa cuando Claude está usando tu memoria; si Claude pide permiso con la app oculta, la ventana aparece sola.
+- **Enlaces `geekmcon://`** (`open?path=…`, `search?q=…`, `capture?text=…`, `daily`) y **arrastrar archivos .md/.txt** a la ventana para importarlos al Inbox.
 - **Pendientes**: todos los `- [ ]` del cajón en una lista; se marcan sin abrir la nota.
 - **Repasar** lo de hace una semana, un mes y un año, o una nota al azar (`Alt+R`). **Leer en voz alta** (🔊).
 - **Comandos**: `Ctrl+K` y escribe `>`; `?` muestra todos los atajos.

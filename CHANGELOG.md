@@ -1,5 +1,12 @@
 # Changelog
 
+## [Unreleased]
+### Added
+- **GeekMcON 1.3 — a real desktop app.** The window is GeekMcON's own (pywebview: WebView2 on Windows, WKWebView on macOS, GTK/Qt on Linux) instead of `msedge --app`: own title, icon and taskbar entry (AppUserModelID), remembered size/position, dark title bar; one instance (a second launch, the CLI or a `geekmcon://` link focuses it); tray icon (open, quick capture, today's note, pause Claude, start with the system, close-to-tray, quit) that shows when Claude is working; global `Ctrl+Alt+Space` quick-capture window; start with the system hidden in the tray (`--tray`); Claude's pairing requests bring the hidden window back; native-only Ajustes dialog; drop `.md`/`.txt` files to import them. Without a usable webview it falls back to the browser window and says so.
+- Windows build is one PyInstaller folder (no unpacking on every start; the CLI starts in ~0.35 s instead of ~0.7 s) with a "GeekMcON" version resource. The installer registers `geekmcon://`, offers start with Windows and installs WebView2 when missing. Releases publish `SHA256SUMS.txt` and `cekmecon update` verifies the download. Optional code signing in CI.
+### Fixed
+- GeekMcON config files with a UTF-8 BOM (saved by PowerShell or Notepad) were silently ignored.
+
 ## [1.5.1] — 2026-11-25
 ### Fixed
 - **GeekMcON downloads were stuck on 1.0.0** while the web app was already on 1.2: the release run on `main` failed because no macOS runner was assigned, so no release was published. The macOS build no longer blocks the release (`continue-on-error`, 30 min timeout); when it is missing, the release reuses the previous `Cekmecon-macOS.dmg`. Version 1.2.1 republishes the downloads.
