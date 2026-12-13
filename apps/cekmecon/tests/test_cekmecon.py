@@ -230,6 +230,40 @@ class DesktopTests(unittest.TestCase):
         self.assertEqual(self.shell.calls[-1][1], "main")  # unknown views fall back to the main window
         self.assertEqual(req("POST", self.app.port, "/api/app/show", {}, {"Origin": "https://evil.example"})[0], 403)
 
+    def test_companion_page_and_events(self):
+        from cekmecon import companion
+        code, body = req("GET", self.app.port, "/ui/companion.html")
+        self.assertEqual(code, 200)
+        self.assertIn(b"companion.js", body)
+        self.assertNotIn(b"__UI_KEY__", body)  # the floating window never needs the API key
+
+        class Shell:
+            def __init__(s):
+                s.app, s.cfg = self.app, {"companion_offset": [5, -7]}
+            def setting(s, n, d=None):
+                return s.cfg.get(n, d)
+            def _save(s, n, v):
+                s.cfg[n] = v
+
+        class Win:
+            def __init__(s):
+                s.js = []
+            def evaluate_js(s, code):
+                s.js.append(code)
+
+        sh = Shell()
+        c = companion.Companion(sh, api=None)
+        self.assertEqual(c.offset, [5, -7])
+        self.assertTrue(c.enabled())
+        c.window = Win()
+        c.push({"kind": "remember", "text": "una </script> nota", "mood": "write", "t": 1, "secret": "x"})
+        js = c.window.js[-1]
+        self.assertTrue(js.startswith("window.Companion && Companion.event({"))
+        self.assertNotIn("secret", js)  # only the public fields reach the page
+        c.window = None
+        c.set_enabled(False)  # no window on CI: it only records the choice
+        self.assertFalse(sh.cfg["companion"])
+
     def test_pairing_asks_the_window_and_pause_blocks_claude(self):
         rid = self.app.request_pair("Claude Code", "/tmp/x", "pc")
         self.assertIn(("pair", "Claude Code"), self.shell.calls)

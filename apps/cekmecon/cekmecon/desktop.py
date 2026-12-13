@@ -265,12 +265,16 @@ class NativeApi:
     def show_main(self, url: str = "") -> None:
         threading.Thread(target=self._shell.show, args=("main", url), daemon=True).start()
 
+    def companion(self, on: bool) -> dict:
+        """Turn the floating Rollito on or off (also from its own hide button)."""
+        return self._shell.set_setting("companion", bool(on))
+
 
 class Shell:
     def __init__(self, app, hidden: bool = False, url: str = ""):
         self.app, self.hidden = app, hidden
         self.base = f"http://127.0.0.1:{app.port}/"
-        self.main = self.quick = self.tray = self.hotkey = None
+        self.main = self.quick = self.tray = self.hotkey = self.companion = None
         self.images: dict = {}
         self.quitting = False
         self.loaded = threading.Event()
@@ -302,7 +306,8 @@ class Shell:
                 "webview": webview2_version() if IS_WIN else "",
                 "autostart": autostart_enabled(), "close_to_tray": bool(self.setting("close_to_tray", True)) and bool(self.tray),
                 "tray": bool(self.tray), "hotkey": spec, "hotkey_label": label,
-                "hotkey_ok": bool(self.hotkey and self.hotkey.ok), "hotkey_supported": IS_WIN, "paused": self.app.paused}
+                "hotkey_ok": bool(self.hotkey and self.hotkey.ok), "hotkey_supported": IS_WIN, "paused": self.app.paused,
+                "companion": bool(self.setting("companion", True)), "companion_supported": IS_WIN}
 
     def set_setting(self, name: str, value) -> dict:
         if name == "autostart":
@@ -311,6 +316,11 @@ class Shell:
             self._save("close_to_tray", bool(value))
         elif name == "paused":
             self.set_paused(bool(value))
+        elif name == "companion":
+            if self.companion:
+                self.companion.set_enabled(bool(value))
+            else:
+                self._save("companion", bool(value))
         elif name == "hotkey" and IS_WIN:
             parse_hotkey(str(value))  # ValueError reaches the page as an error
             self._save("hotkey", str(value))
@@ -398,6 +408,7 @@ class Shell:
         if IS_WIN:
             self.start_hotkey()
         threading.Thread(target=self._watch_events, daemon=True, name="cekmecon-shell-events").start()
+        self._start_companion()
         if self.hidden and not self.tray:  # nowhere to live hidden: show the window after all
             self.show("main")
         if self.setting("autostart_offered") is None and not self.hidden:
@@ -450,7 +461,18 @@ class Shell:
             except Exception:
                 pass
 
+    def _start_companion(self) -> None:
+        try:
+            from .companion import Companion
+            if Companion.supported():
+                self.companion = Companion(self, NativeApi(self))
+                self.companion.start()
+        except Exception:
+            self.companion = None  # the companion is a nicety: never let it break the app
+
     def _shutdown_extras(self) -> None:
+        if self.companion:
+            self.companion.shutdown()
         if self.hotkey:
             self.hotkey.stop()
         if self.tray:
@@ -613,6 +635,8 @@ class Shell:
             M("Nota del día", lambda: self.show("main", "geekmcon://daily")),
             pystray.Menu.SEPARATOR,
             M("Pausar a Claude", lambda: self.set_paused(not self.app.paused), checked=lambda _i: self.app.paused),
+            M("Rollito flotante sobre Claude", lambda: self.set_setting("companion", not self.setting("companion", True)),
+              checked=lambda _i: bool(self.setting("companion", True)), visible=IS_WIN),
             M("Iniciar con el sistema", lambda: (set_autostart(not autostart_enabled()), self.tray.update_menu()),
               checked=lambda _i: autostart_enabled()),
             M("Al cerrar, seguir en la bandeja", lambda: self._save("close_to_tray", not self.setting("close_to_tray", True)),
