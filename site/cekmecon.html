@@ -2,6 +2,24 @@
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="description" content="GeekMcON: la app que le da memoria a Claude. Un cajón de notas que Claude ordena solo, Neuronas para ver tu memoria como una red viva, y versión web que funciona sin instalar ni conexión.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='14' y='14' width='32' height='40' rx='4' fill='%232fae5f'/%3E%3Cellipse cx='30' cy='14' rx='16' ry='6' fill='%23a9f0bf'/%3E%3Cellipse cx='30' cy='14' rx='5' ry='2.2' fill='%230f4d2b'/%3E%3Crect x='42' y='22' width='10' height='36' fill='%23c8f7d4'/%3E%3C/svg%3E">
+<meta name="theme-color" content="#06130c">
+<link rel="canonical" href="https://lukoffmon.github.io/HighPerformanceClaude/cekmecon/">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="es_ES">
+<meta property="og:site_name" content="GeekMcON">
+<meta property="og:title" content="Toilet Bamboo Paper GeekMcON · la memoria de Claude">
+<meta property="og:description" content="Un cajón de notas que Claude ordena solo. App de escritorio para Windows, macOS y Linux, y versión web sin conexión.">
+<meta property="og:url" content="https://lukoffmon.github.io/HighPerformanceClaude/cekmecon/">
+<meta property="og:image" content="https://lukoffmon.github.io/HighPerformanceClaude/cekmecon/icon.png">
+<meta name="twitter:card" content="summary">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"GeekMcON","alternateName":"Toilet Bamboo Paper GeekMcON","applicationCategory":"DeveloperApplication","operatingSystem":"Windows 10, Windows 11, macOS, Linux, Web","softwareVersion":"1.3.0","inLanguage":"es","description":"App de escritorio que le da memoria a Claude Code: un cajón de notas Markdown por proyecto que Claude ordena solo, servidor MCP local y visualización Neuronas.","url":"https://lukoffmon.github.io/HighPerformanceClaude/cekmecon/","downloadUrl":"https://github.com/LukOffMon/HighPerformanceClaude/releases/latest","image":"https://lukoffmon.github.io/HighPerformanceClaude/cekmecon/icon.png","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}</script>
+<script>
+/* Integraciones opcionales. Vacío = apagado: la página no carga nada de terceros y usa sus efectos propios.
+   unicorn: ID de embed de Unicorn Studio (Export → Embed → "data-us-project"); fondo WebGL animado de toda la página.
+   spline:  URL pública de la escena de Spline (Export → Code → ".../scene.splinecode"); escena 3D interactiva en la hoja 1.
+   make:    URL del webhook de Make (módulo "Webhooks → Custom webhook"); recibe el formulario de la hoja 11. */
+window.GEEK_INTEGRATIONS = { unicorn: "", spline: "", make: "" };
+</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=Instrument+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
@@ -222,8 +240,47 @@ body.open .float-buddy { opacity: 1; transform: none; pointer-events: auto; }
 .news div::before { content: attr(data-i); position: absolute; left: 12px; top: 9px; font-size: 20px; }
 .news b { color: #0f3a22; }
 
+/* ---------- v1.3: cinematic layer (aurora shader, kinetic title, integrations, avisos) ---------- */
+#aurora { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; }
+#unicorn { position: fixed; inset: 0; z-index: 0; pointer-events: none; opacity: 0; transition: opacity 1.6s; }
+body.us-on #unicorn { opacity: 1; }
+body.us-on #grove { opacity: .55; }
+.skip { position: absolute; left: 12px; top: -60px; z-index: 50; background: var(--gold); color: #3a2c00; font: 700 14px var(--body); padding: 10px 14px; border-radius: 10px; text-decoration: none; transition: top .2s; }
+.skip:focus { top: 12px; }
+h1 .w { display: inline-block; white-space: nowrap; }
+h1 .ch { display: inline-block; animation: rise .9s cubic-bezier(.2,.9,.2,1.15) both; animation-delay: calc(var(--i) * 32ms + 150ms); }
+@keyframes rise { from { opacity: 0; transform: translateY(.55em) rotateX(-70deg) scale(.9); filter: blur(6px); } }
+h1 .c .ch { background: linear-gradient(100deg, var(--leaf) 20%, var(--mint) 45%, var(--gold) 55%, var(--leaf) 80%) 0 0/300% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: rise .9s cubic-bezier(.2,.9,.2,1.15) both, shine 6s 2s linear infinite; animation-delay: calc(var(--i) * 32ms + 150ms), calc(var(--i) * 40ms + 2.2s); }
+@keyframes shine { to { background-position: -300% 0; } }
+.stats { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 22px; margin: 16px auto 0; font: 12px var(--mono); color: #8fc7a2; }
+.stats b { color: var(--paper); font: 400 20px var(--display); display: block; letter-spacing: .02em; }
+body.open .stats { display: none; }
+.progress { position: absolute; left: 0; bottom: -1px; height: 3px; width: 100%; transform-origin: 0 50%; transform: scaleX(var(--p, 0)); background: linear-gradient(90deg, #1f9a52, var(--leaf), var(--gold)); }
+.spline-slot { position: relative; height: clamp(300px, 48vh, 460px); margin: 16px 0 8px; border-radius: 18px; overflow: hidden; background: radial-gradient(circle at 50% 40%, #12361f, #06130c 70%); box-shadow: 0 20px 50px rgba(0,30,15,.3); }
+.spline-slot spline-viewer { width: 100%; height: 100%; display: block; }
+.spline-slot .hint { position: absolute; left: 12px; bottom: 10px; font: 600 11px var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--mint); opacity: .7; pointer-events: none; }
+.aviso { display: grid; gap: 10px; background: #0d2416; color: var(--mint); border-radius: 22px; padding: 22px; margin: 10px 0 12px; }
+.aviso .row { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 10px; }
+.aviso label { display: grid; gap: 4px; font: 600 12px var(--mono); letter-spacing: .08em; text-transform: uppercase; color: #8fc7a2; }
+.aviso input, .aviso select, .aviso textarea { font: 15px var(--body); color: var(--paper); background: #06130c; border: 1.5px solid #2c6a44; border-radius: 12px; padding: 10px 12px; width: 100%; text-transform: none; letter-spacing: 0; }
+.aviso textarea { min-height: 84px; resize: vertical; }
+.aviso input:focus-visible, .aviso select:focus-visible, .aviso textarea:focus-visible { outline: 2px solid var(--gold); outline-offset: 1px; border-color: var(--leaf); }
+.aviso .send { justify-self: start; font: 700 15px var(--body); color: #06210f; background: var(--leaf); border: 0; border-radius: 99px; padding: 12px 22px; cursor: pointer; }
+.aviso .send:hover { background: var(--mint); } .aviso .send:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
+.aviso .send[disabled] { opacity: .6; cursor: wait; }
+.aviso .legal { font-size: 12.5px; color: #8fc7a2; margin: 0; }
+.aviso .status { font-size: 14px; min-height: 1.4em; margin: 0; }
+.aviso .status.ok { color: var(--leaf); } .aviso .status.err { color: #ffb38a; }
+.hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+.news .sep { background: none; padding: 8px 0 0; font: 600 11px var(--mono); letter-spacing: .16em; text-transform: uppercase; color: var(--ink-soft); }
+.news .sep::before { content: none; }
+.totop { position: fixed; left: calc(14px + env(safe-area-inset-left, 0px)); bottom: calc(14px + env(safe-area-inset-bottom, 0px)); z-index: 20; width: 44px; height: 44px; border-radius: 50%; border: 0; background: rgba(13,36,22,.9); color: var(--mint); font-size: 18px; cursor: pointer; opacity: 0; transform: translateY(12px); transition: opacity .3s, transform .3s; pointer-events: none; box-shadow: 0 8px 24px rgba(0,0,0,.35); }
+body.deep .totop { opacity: 1; transform: none; pointer-events: auto; }
+.totop:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
+
 @media (max-width: 560px) {
   :root { --r: 70px; --face: 16px; }
+  .aviso .row { grid-template-columns: minmax(0,1fr); }
   .web-card { grid-template-columns: minmax(0,1fr); padding: 18px; }
   .buddy-demo { grid-template-columns: 1fr; justify-items: center; text-align: center; }
   .vs td:first-child { min-width: 110px; }
@@ -233,17 +290,23 @@ body.open .float-buddy { opacity: 1; transform: none; pointer-events: auto; }
   body.open .sheet { animation: none; clip-path: none; }
   .reveal.pending { transform: none; opacity: 1; }
   .indice { position: static; }
+  h1 .ch, h1 .c .ch { animation: none !important; }
+  #aurora { display: none; }
 }
 </style>
 
+<a class="skip" href="#que-es" id="skip">Saltar al contenido</a>
+<canvas id="aurora" aria-hidden="true"></canvas>
 <canvas id="grove" aria-hidden="true"></canvas>
+<div id="unicorn" aria-hidden="true"></div>
 <div class="wrap">
   <header class="hero" id="top">
     <div>
       <div class="kicker">100% bambú · 2 capas · para Claude</div>
-      <h1>Toilet Bamboo Paper <span class="c">GeekMcON</span></h1>
+      <h1 id="title" aria-label="Toilet Bamboo Paper GeekMcON">Toilet Bamboo Paper <span class="c">GeekMcON</span></h1>
       <p class="sub">La app de escritorio que le da memoria a Claude. Un cajón de notas que Claude ordena solo, para que nunca tenga que releer todo desde cero.</p>
       <p class="name-note"><b>Geek</b> + <b>Mc</b> + <b>ON</b> = <b>GeekMcON</b> · se dice casi igual que su nombre anterior, Çekmecón (“cajón” en turco + español)</p>
+      <div class="stats" aria-label="En cifras"><span><b>≤1.500</b>tokens de contexto</span><span><b>8</b>herramientas MCP</span><span><b>9</b>formas de Neuronas</span><span><b>0</b>datos fuera de tu PC</span></div>
     </div>
     <div class="stage">
       <button class="roll-btn" id="roll" aria-label="Desenrollar el rollo y ver todo">
@@ -254,25 +317,27 @@ body.open .float-buddy { opacity: 1; transform: none; pointer-events: auto; }
         </div>
       </button>
     </div>
-    <div class="hero-foot"><div class="hero-ctas"><a class="hero-dl" id="heroDl" href="#instalar">⬇ <span id="heroDlLabel">Descargar para Windows</span></a><a class="hero-web" href="app/">🌐 Abrir en el navegador</a></div><div class="cta" id="cta">↓ toca el rollo para ver todo · nuevo en 1.2 ↓</div></div>
+    <div class="hero-foot"><div class="hero-ctas"><a class="hero-dl" id="heroDl" href="#instalar">⬇ <span id="heroDlLabel">Descargar para Windows</span></a><a class="hero-web" href="app/">🌐 Abrir en el navegador</a></div><div class="cta" id="cta">↓ toca el rollo o baja para desenrollarlo · nuevo en 1.3 ↓</div></div>
   </header>
 
   <main class="sheet" id="sheet" aria-label="Contenido del rollo">
-    <span class="ply">GeekMcON 1.2 · 2 capas · 11 hojas</span>
+    <span class="ply">GeekMcON 1.3 · 2 capas · 12 hojas</span>
     <nav class="indice" id="indice" aria-label="Hojas del rollo">
-      <a href="#que-es">Qué es</a><a href="#neuronas">🧠 Neuronas</a><a href="#mejor">Por qué</a><a href="#como">Cómo</a><a href="#rollito">Rollito</a><a href="#instalar">Descargar</a><a href="#web">🌐 Web</a><a href="#conectar">Conectar</a><a href="#herramientas">Herramientas</a><a href="#novedades">Novedades</a><a href="#faq">Preguntas</a>
+      <a href="#que-es">Qué es</a><a href="#neuronas">🧠 Neuronas</a><a href="#mejor">Por qué</a><a href="#como">Cómo</a><a href="#rollito">Rollito</a><a href="#instalar">Descargar</a><a href="#web">🌐 Web</a><a href="#conectar">Conectar</a><a href="#herramientas">Herramientas</a><a href="#novedades">Novedades</a><a href="#avisos">🔔 Avisos</a><a href="#faq">Preguntas</a>
+      <span class="progress" id="progress" aria-hidden="true"></span>
     </nav>
 
     <section class="hoja reveal" id="que-es">
-      <div class="num">Hoja 1 de 11 · qué es</div>
+      <div class="num">Hoja 1 de 12 · qué es</div>
       <h2>Un cajón donde Claude guarda lo que aprende</h2>
       <p class="lead">Cada vez que abres una sesión nueva, Claude empieza en blanco: vuelve a leer archivos, vuelve a preguntar, vuelve a equivocarse en lo mismo. GeekMcON es una app que instalas en tu PC y que le sirve de memoria.</p>
       <p>Claude se conecta, abre el cajón de tu proyecto y recibe un resumen de lo importante: qué es el proyecto, cómo se ejecuta, qué se decidió, qué falló antes y qué falta. En unos cientos de tokens, en vez de miles.</p>
       <div class="etym"><span><b>Geek</b> · para quien vive en el código</span><span><b>Mc</b> · “hijo de”: hijo de Çekmecón, el cajón</span><span><b>ON</b> · memoria siempre encendida</span><span><b>toilet bamboo paper</b> · porque se desenrolla</span></div>
+      <div class="spline-slot" id="splineSlot" hidden role="region" aria-label="Escena 3D interactiva de GeekMcON"><span class="hint">3D · arrastra para girar</span></div>
     </section>
 
     <section class="hoja reveal" id="neuronas">
-      <div class="num">Hoja 2 de 11 · neuronas <span class="new-badge">NUEVO</span></div>
+      <div class="num">Hoja 2 de 12 · neuronas</div>
       <h2>Tu memoria, vista como un cerebro vivo</h2>
       <p class="lead">Neuronas convierte tu cajón en una red de partículas: cada nota es un racimo de luz, cada <code>[[enlace]]</code> es una sinapsis que se enciende. Nueve formas, del cerebro 3D a una sola neurona con sus dendritas, un calendario día a día o la matriz de qué temas se tocan. Gíralo, cambia de forma y haz clic en una neurona para abrir la nota.</p>
       <div class="neuro-stage" id="neuroDemo" role="region" aria-label="Demostración interactiva de Neuronas con un cajón de ejemplo"></div>
@@ -282,7 +347,7 @@ body.open .float-buddy { opacity: 1; transform: none; pointer-events: auto; }
     </section>
 
     <section class="hoja reveal" id="mejor">
-      <div class="num">Hoja 3 de 11 · por qué es mejor</div>
+      <div class="num">Hoja 3 de 12 · por qué es mejor</div>
       <h2>Obsidian guarda notas. GeekMcON trabaja con Claude.</h2>
       <p>Tus notas siguen siendo Markdown normal, así que también se abren en Obsidian. La diferencia está en lo que hace solo:</p>
       <div class="vs-wrap"><table class="vs">
@@ -296,7 +361,7 @@ body.open .float-buddy { opacity: 1; transform: none; pointer-events: auto; }
           <tr><td>Repetición</td><td>Notas duplicadas</td><td class="yes">Lecciones repetidas se detectan y se quitan</td></tr>
           <tr><td>Saber qué pasa</td><td>—</td><td class="yes">Rollito, un asistente en pantalla que narra cada paso de Claude</td></tr>
           <tr><td>Ver tu memoria</td><td>Vista de grafo 2D</td><td class="yes">Neuronas: seis formas animadas, sinapsis, colores por proyecto, carpeta, tipo o edad</td></tr>
-          <tr><td>Anotar al vuelo</td><td>Abrir una nota y escribir</td><td class="yes">Barra de captura siempre a mano, con dictado por voz, directo a la nota de hoy</td></tr>
+          <tr><td>Anotar al vuelo</td><td>Abrir una nota y escribir</td><td class="yes"><code>Ctrl+Alt+Space</code> desde cualquier app, o la barra de captura con dictado por voz, directo a la nota de hoy</td></tr>
           <tr><td>Tareas</td><td>Plugin aparte</td><td class="yes">Todos los <code>- [ ]</code> del cajón en una lista; se marcan con un clic</td></tr>
           <tr><td>Sin instalar</td><td>No tiene versión web</td><td class="yes">Versión web gratis que funciona sin conexión</td></tr>
           <tr><td>Permisos</td><td>—</td><td class="yes">Claude pide entrar una vez; tú decides “siempre” o “solo hoy”</td></tr>
@@ -305,7 +370,7 @@ body.open .float-buddy { opacity: 1; transform: none; pointer-events: auto; }
     </section>
 
     <section class="hoja reveal" id="como">
-      <div class="num">Hoja 4 de 11 · cómo funciona</div>
+      <div class="num">Hoja 4 de 12 · cómo funciona</div>
       <h2>Todo pasa en tu computadora</h2>
       <div class="flow-wrap"><svg class="flow" viewBox="0 0 680 190" role="img" aria-label="Claude Code habla con el puente MCP, el puente habla con la app GeekMcON en tu PC y la app guarda notas Markdown en tu carpeta">
         <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#1f9a52"/></marker></defs>
@@ -324,7 +389,7 @@ body.open .float-buddy { opacity: 1; transform: none; pointer-events: auto; }
     </section>
 
     <section class="hoja reveal" id="rollito">
-      <div class="num">Hoja 5 de 11 · tu asistente</div>
+      <div class="num">Hoja 5 de 12 · tu asistente</div>
       <h2>Rollito te cuenta todo lo que pasa</h2>
       <div class="buddy-demo">
         <div id="demoBuddy"></div>
@@ -337,9 +402,9 @@ body.open .float-buddy { opacity: 1; transform: none; pointer-events: auto; }
     </section>
 
     <section class="hoja reveal" id="instalar">
-      <div class="num">Hoja 6 de 11 · descargar</div>
+      <div class="num">Hoja 6 de 12 · descargar</div>
       <h2>Descárgalo e instálalo como cualquier programa</h2>
-      <p>Un instalador normal, igual que Obsidian. No necesitas Python ni la terminal. Se instala solo para tu usuario y, al abrirlo por primera vez, se conecta solo a Claude Code.</p>
+      <p>Un instalador normal, igual que Obsidian. No necesitas Python ni la terminal. Se instala solo para tu usuario, abre en su propia ventana y, la primera vez, se conecta solo a Claude Code. En Windows instala WebView2 si falta y te ofrece arrancar con el sistema.</p>
       <div class="dl-main">
         <a class="dl-big" id="dlBig" href="https://github.com/LukOffMon/HighPerformanceClaude/releases/latest/download/Cekmecon-Setup-Windows.exe"><span class="dl-ico" aria-hidden="true">⬇</span><span><b id="dlBigLabel">Descargar para Windows</b><small id="dlBigMeta">Cekmecon-Setup-Windows.exe · Windows 10 y 11</small></span></a>
       </div>
@@ -350,7 +415,7 @@ body.open .float-buddy { opacity: 1; transform: none; pointer-events: auto; }
       </div>
       <ol class="steps">
         <li id="stepOpen">Abre <code>Cekmecon-Setup-Windows.exe</code> y pulsa Siguiente. Si Windows muestra “Windows protegió tu PC”, pulsa <b>Más información → Ejecutar de todas formas</b> (el programa aún no está firmado).</li>
-        <li>Abre <b>GeekMcON</b> desde el menú Inicio, el Launchpad o tu menú de aplicaciones. Rollito te saluda y la app se registra sola en Claude Code.</li>
+        <li>Abre <b>GeekMcON</b> desde el menú Inicio, el Launchpad o tu menú de aplicaciones. Rollito te saluda, la app se registra sola en Claude Code y queda en la bandeja del sistema cuando cierras la ventana.</li>
         <li>Listo. Ve a la hoja siguiente para darle permiso a Claude.</li>
       </ol>
       <div class="upd">
@@ -380,7 +445,7 @@ body.open .float-buddy { opacity: 1; transform: none; pointer-events: auto; }
     </section>
 
     <section class="hoja reveal" id="web">
-      <div class="num">Hoja 7 de 11 · en el navegador <span class="new-badge">NUEVO</span></div>
+      <div class="num">Hoja 7 de 12 · en el navegador</div>
       <h2>¿Sin tu PC? Ábrelo en el navegador</h2>
       <p>La misma ventana de GeekMcON corre en cualquier navegador moderno, también en el móvil. Si tienes internet se abre al instante; después de la primera visita funciona hasta sin conexión.</p>
       <div class="web-card">
@@ -399,7 +464,7 @@ body.open .float-buddy { opacity: 1; transform: none; pointer-events: auto; }
     </section>
 
     <section class="hoja reveal" id="conectar">
-      <div class="num">Hoja 8 de 11 · conectar con Claude</div>
+      <div class="num">Hoja 8 de 12 · conectar con Claude</div>
       <h2>Le das permiso una vez y listo</h2>
       <ol class="steps">
         <li>Deja GeekMcON abierto (o no: si está cerrado, Claude lo abre).</li>
@@ -412,7 +477,7 @@ body.open .float-buddy { opacity: 1; transform: none; pointer-events: auto; }
     </section>
 
     <section class="hoja reveal" id="herramientas">
-      <div class="num">Hoja 9 de 11 · qué hace Claude</div>
+      <div class="num">Hoja 9 de 12 · qué hace Claude</div>
       <h2>Ocho herramientas, cero relectura</h2>
       <div class="tools">
         <div><b>Abrir proyecto</b>Crea o refresca el cajón del proyecto y devuelve la memoria resumida.</div>
@@ -428,10 +493,16 @@ body.open .float-buddy { opacity: 1; transform: none; pointer-events: auto; }
     </section>
 
     <section class="hoja reveal" id="novedades">
-      <div class="num">Hoja 10 de 11 · qué hay de nuevo</div>
-      <h2>GeekMcON 1.2: la herramienta maestra</h2>
+      <div class="num">Hoja 10 de 12 · qué hay de nuevo <span class="new-badge">1.3</span></div>
+      <h2>GeekMcON 1.3: ahora es una app de verdad</h2>
       <div class="news">
-        <div data-i="✨"><b>Nuevo nombre: GeekMcON.</b> Antes Çekmecón. Se dice casi igual, ahora con más geek. Tus notas, tu carpeta y tus permisos siguen donde estaban; el comando <code>cekmecon</code> sigue funcionando y ahora también <code>geekmcon</code>.</div>
+        <div data-i="🪟"><b>Ventana propia.</b> Ya no abre en el navegador: tiene su título, su icono en la barra de tareas, recuerda tamaño y posición y usa barra de título oscura. Una sola instancia: abrirla otra vez, usar la terminal o un enlace <code>geekmcon://</code> trae al frente la que ya está abierta.</div>
+        <div data-i="🧺"><b>Vive en la bandeja.</b> Al cerrar la ventana se queda junto al reloj, con captura rápida, nota de hoy, pausar a Claude y arrancar con el sistema. El icono te avisa cuando Claude está trabajando, y si Claude pide permiso la ventana vuelve sola.</div>
+        <div data-i="⌨️"><b>Captura desde cualquier app</b> con <code>Ctrl+Alt+Space</code>: se abre una mini ventana, escribes y vuelve a esconderse.</div>
+        <div data-i="📥"><b>Arrastra y suelta</b> archivos <code>.md</code> o <code>.txt</code> sobre la ventana para importarlos al cajón.</div>
+        <div data-i="🔐"><b>Más rápida y más segura.</b> Arranca en ~0,35 s, y <code>cekmecon update</code> verifica cada descarga con su suma SHA-256 antes de instalarla.</div>
+        <div class="sep">Antes, en 1.2 y 1.1</div>
+        <div data-i="✨"><b>1.2 · Nuevo nombre: GeekMcON.</b> Antes Çekmecón. Se dice casi igual, ahora con más geek. Tus notas, tu carpeta y tus permisos siguen donde estaban; el comando <code>cekmecon</code> sigue funcionando y ahora también <code>geekmcon</code>.</div>
         <div data-i="🧬"><b>Tres formas nuevas en Neuronas:</b> Neurona (dendritas con tus notas como espinas y un axón con lo que tiene tareas abiertas), Calendario día a día y Matriz de qué espacios se enlazan.</div>
         <div data-i="⚡"><b>Captura rápida con voz.</b> Una barra siempre abajo: escribe o dicta con 🎙 y se guarda con la hora en la nota de hoy (<code>Alt+C</code>).</div>
         <div data-i="✅"><b>Pendientes de todo el cajón</b> en una lista; márcalos con un clic sin abrir la nota.</div>
@@ -446,13 +517,31 @@ body.open .float-buddy { opacity: 1; transform: none; pointer-events: auto; }
       </div>
     </section>
 
+    <section class="hoja reveal" id="avisos">
+      <div class="num">Hoja 11 de 12 · avisos e ideas</div>
+      <h2>Te avisamos cuando salga algo nuevo</h2>
+      <p class="lead">Deja tu correo y te escribimos solo cuando haya versión nueva. ¿Tienes una idea o encontraste un fallo? Cuéntalo aquí también.</p>
+      <form class="aviso" id="aviso" novalidate>
+        <div class="row">
+          <label>Correo<input type="email" name="email" id="avEmail" autocomplete="email" placeholder="tu@correo.com" required></label>
+          <label>Quiero<select name="tipo" id="avTipo"><option value="novedades">Avisos de versiones</option><option value="idea">Proponer una idea</option><option value="fallo">Reportar un fallo</option></select></label>
+        </div>
+        <label>Mensaje (opcional)<textarea name="mensaje" id="avMsg" maxlength="2000" placeholder="Ej.: me encantaría ver Neuronas en realidad virtual"></textarea></label>
+        <label class="hp" aria-hidden="true">No llenar<input type="text" name="web" tabindex="-1" autocomplete="off"></label>
+        <button class="send" type="submit" id="avSend">Enviar</button>
+        <p class="status" id="avStatus" role="status" aria-live="polite"></p>
+        <p class="legal">Solo usamos tu correo para esto, nunca lo compartimos y puedes pedir que lo borremos respondiendo a cualquier aviso. Tus notas no tienen nada que ver: siguen solo en tu PC.</p>
+      </form>
+      <p>¿Prefieres GitHub? Pulsa <b>Watch → Custom → Releases</b> en <a href="https://github.com/LukOffMon/HighPerformanceClaude" target="_blank" rel="noopener">el repositorio</a> o abre un <a href="https://github.com/LukOffMon/HighPerformanceClaude/issues/new" target="_blank" rel="noopener">issue</a>.</p>
+    </section>
+
     <section class="hoja reveal faq" id="faq">
-      <div class="num">Hoja 11 de 11 · preguntas</div>
+      <div class="num">Hoja 12 de 12 · preguntas</div>
       <h2>Lo que te vas a preguntar</h2>
       <details><summary>¿Mis notas salen de mi computadora?</summary><p>No. La app solo escucha en 127.0.0.1, rechaza peticiones de otros sitios web y nunca escribe fuera de tu carpeta de notas. Lo que Claude lee, lo lee a través de tu sesión de Claude Code.</p></details>
       <details><summary>¿Puedo usar mi bóveda de Obsidian?</summary><p>Sí: <code>cekmecon --vault "ruta/a/tu/boveda"</code>. GeekMcON crea sus carpetas (Inbox, Projects, Knowledge, Archive) y respeta todo lo demás. Puedes tener Obsidian abierto a la vez; los cambios se detectan solos.</p></details>
       <details><summary>¿Y si cambio de opinión sobre el permiso?</summary><p>Botón <b>Claude</b> en la app, luego <b>Revocar</b>. O desde la terminal: <code>cekmecon disconnect</code>.</p></details>
-      <details><summary>¿Qué necesito instalado?</summary><p>Python 3.9 o superior (el instalador de Windows lo pone por ti) y Claude Code. La app no tiene más dependencias.</p></details>
+      <details><summary>¿Qué necesito instalado?</summary><p>Solo Claude Code. El programa descargable trae todo lo demás (en Windows instala WebView2 si falta). Python 3.9 o superior solo hace falta si instalas desde el código con la terminal.</p></details>
       <details><summary>Ahora se llama GeekMcON, ¿tengo que hacer algo?</summary><p>No. <b>GeekMcON</b> es el nuevo nombre de Çekmecón y suena casi igual. No tienes que hacer nada: la carpeta <code>~/Cekmecon</code>, los permisos de Claude y el comando <code>cekmecon</code> siguen igual.</p></details>
       <details><summary>¿Necesito internet?</summary><p>No. La app de escritorio funciona sin conexión; con internet solo consulta, una vez al día, si hay una versión nueva, y el dictado por voz usa el servicio de voz de tu navegador. La versión web necesita internet la primera vez que la abres y luego también funciona offline.</p></details>
       <details><summary>¿La versión web ve las notas de mi PC?</summary><p>No, a propósito: la app de escritorio rechaza cualquier petición de otros sitios web, incluida esta página. Para pasar notas de un lado a otro usa <b>Exportar</b> e <b>Importar</b> (archivos .md normales).</p></details>
@@ -469,6 +558,7 @@ body.open .float-buddy { opacity: 1; transform: none; pointer-events: auto; }
   <div class="tail" aria-hidden="true"></div>
 </div>
 
+<button class="totop" id="totop" type="button" aria-label="Volver arriba">↑</button>
 <div class="float-buddy" aria-live="polite"><div class="bub" id="floatSay"><b>Rollito</b>¡Desenrollando!</div><div id="floatBuddy"></div></div>
 
 <script>/*@include ../apps/cekmecon/cekmecon/ui/mascot.js*/</script>
@@ -492,7 +582,7 @@ body.open .float-buddy { opacity: 1; transform: none; pointer-events: auto; }
 
   /* night bamboo grove */
   const cv = $("#grove"), ctx = cv.getContext("2d");
-  let W, H, stalks = [];
+  let W, H, stalks = [], skyClear = false;
   function sizeGrove() {
     const d = Math.min(devicePixelRatio || 1, 2);
     W = innerWidth; H = innerHeight; cv.width = W * d; cv.height = H * d; ctx.setTransform(d, 0, 0, d, 0, 0);
@@ -502,10 +592,10 @@ body.open .float-buddy { opacity: 1; transform: none; pointer-events: auto; }
     stalks.sort((a, b) => a.depth - b.depth);
   }
   function drawGrove(t) {
-    const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, "#030b07"); g.addColorStop(1, "#0b2215");
-    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-    const moon = ctx.createRadialGradient(W * .78, H * .16, 0, W * .78, H * .16, H * .5); moon.addColorStop(0, "rgba(169,240,191,.16)"); moon.addColorStop(1, "rgba(169,240,191,0)");
-    ctx.fillStyle = moon; ctx.fillRect(0, 0, W, H);
+    if (skyClear) ctx.clearRect(0, 0, W, H);
+    else { const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, "#030b07"); g.addColorStop(1, "#0b2215"); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); }
+    if (!skyClear) { const moon = ctx.createRadialGradient(W * .78, H * .16, 0, W * .78, H * .16, H * .5); moon.addColorStop(0, "rgba(169,240,191,.16)"); moon.addColorStop(1, "rgba(169,240,191,0)");
+    ctx.fillStyle = moon; ctx.fillRect(0, 0, W, H); }
     for (const s of stalks) {
       const sway = reduce ? 0 : Math.sin(t / 2400 + s.phase) * 6 * s.depth;
       const a = .18 + s.depth * .5;
@@ -577,7 +667,8 @@ body.open .float-buddy { opacity: 1; transform: none; pointer-events: auto; }
     "que-es": ["Este soy yo, el cajón. Bueno, el rollo. Bueno, ambos.", "wave"],
     "neuronas": ["¡Mira! Así se ve una memoria por dentro. Arrastra para girarla.", "think"],
     "web": ["¿Sin tu PC? Ábreme en el navegador, hasta sin internet.", "celebrate"],
-    "novedades": ["Versión 1.1: me puse guapo.", "celebrate"],
+    "novedades": ["Versión 1.3: ahora tengo ventana propia y vivo en tu bandeja.", "celebrate"],
+    "avisos": ["Deja tu correo y te aviso yo mismo cuando salga algo nuevo.", "wave"],
     "mejor": ["Spoiler: Obsidian no ordena solo.", "think"],
     "como": ["Todo se queda en tu PC. Prometido.", "read"],
     "rollito": ["¡Ey, ese soy yo!", "celebrate"],
@@ -695,5 +786,138 @@ body.open .float-buddy { opacity: 1; transform: none; pointer-events: auto; }
     floatSay("Pégalo en tu terminal y yo me encargo del resto.", "work");
     setTimeout(() => b.textContent = "Copiar", 2200);
   }));
+
+  /* kinetic title: one span per letter, the screen reader reads the h1's aria-label */
+  (function splitTitle() {
+    const h = $("#title"); let i = 0;
+    const wrap = node => {
+      [...node.childNodes].forEach(n => {
+        if (n.nodeType === 3) {
+          const frag = document.createDocumentFragment();
+          n.textContent.split(/(\s+)/).forEach(part => {
+            if (!part) return;
+            if (/^\s+$/.test(part)) { frag.append(part); return; }
+            const w = document.createElement("span"); w.className = "w"; w.setAttribute("aria-hidden", "true");
+            for (const c of part) { const s = document.createElement("span"); s.className = "ch"; s.style.setProperty("--i", i++); s.textContent = c; w.append(s); }
+            frag.append(w);
+          });
+          n.replaceWith(frag);
+        } else if (n.nodeType === 1) wrap(n);
+      });
+    };
+    wrap(h);
+  })();
+
+  /* aurora: a small WebGL shader behind the grove (the grove then leaves its sky transparent) */
+  (function aurora() {
+    if (reduce) return;
+    const c = $("#aurora"), gl = c.getContext("webgl", { alpha: false, antialias: false, powerPreference: "low-power" });
+    if (!gl) return;
+    const vs = "attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}";
+    const fs = `precision mediump float;uniform vec2 r;uniform float t;
+      float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+      float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
+      float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*n(p);p*=2.03;a*=.5;}return v;}
+      void main(){vec2 uv=gl_FragCoord.xy/r;vec2 q=vec2(uv.x*r.x/r.y,uv.y);
+        float b1=fbm(vec2(q.x*1.6+t*.03,q.y*.6-t*.02));float b2=fbm(vec2(q.x*2.4-t*.025,q.y*1.2+b1));
+        float band=smoothstep(.35,.95,uv.y+.35*b2-.15)*smoothstep(1.25,.55,uv.y+.2*b1);
+        vec3 sky=mix(vec3(.012,.043,.027),vec3(.043,.133,.082),1.-uv.y);
+        vec3 au=mix(vec3(.12,.82,.48),vec3(.5,.9,1.),b2)*band*.42;
+        au+=vec3(1.,.84,.48)*pow(band,4.)*.08;
+        float m=smoothstep(.55,0.,distance(q,vec2(.78*r.x/r.y,.84)));
+        gl_FragColor=vec4(sky+au+vec3(.66,.94,.75)*m*.12,1.);}`;
+    const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return gl.getShaderParameter(s, gl.COMPILE_STATUS) ? s : null; };
+    const v = sh(gl.VERTEX_SHADER, vs), f = sh(gl.FRAGMENT_SHADER, fs);
+    if (!v || !f) return;
+    const pr = gl.createProgram(); gl.attachShader(pr, v); gl.attachShader(pr, f); gl.linkProgram(pr);
+    if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) return;
+    gl.useProgram(pr);
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+    const loc = gl.getAttribLocation(pr, "p"); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+    const uR = gl.getUniformLocation(pr, "r"), uT = gl.getUniformLocation(pr, "t");
+    const size = () => { const k = .5; c.width = Math.max(1, innerWidth * k | 0); c.height = Math.max(1, innerHeight * k | 0); gl.viewport(0, 0, c.width, c.height); gl.uniform2f(uR, c.width, c.height); };
+    size(); addEventListener("resize", size);
+    skyClear = true;
+    let last = 0;
+    (function frame(t) {
+      requestAnimationFrame(frame);
+      if (document.hidden || t - last < 33) return; last = t;
+      gl.uniform1f(uT, t / 1000); gl.drawArrays(gl.TRIANGLES, 0, 3);
+    })(0);
+  })();
+
+  /* optional third-party layers, loaded only when configured in window.GEEK_INTEGRATIONS */
+  const CFG = window.GEEK_INTEGRATIONS || {};
+  const loadScript = (src, module) => new Promise((ok, ko) => { const s = document.createElement("script"); s.src = src; if (module) s.type = "module"; s.async = true; s.onload = ok; s.onerror = ko; document.head.append(s); });
+  if (CFG.unicorn && !reduce) {
+    const u = $("#unicorn"); u.dataset.usProject = CFG.unicorn; u.dataset.usScale = "1"; u.dataset.usDpi = "1.25"; u.dataset.usLazyload = "true";
+    loadScript("https://cdn.jsdelivr.net/gh/hiunicornstudio/unicornstudio.js@v2.6.4/dist/unicornStudio.umd.js")
+      .then(() => window.UnicornStudio.init()).then(() => body.classList.add("us-on")).catch(() => {});
+  }
+  if (CFG.spline) {
+    const slot = $("#splineSlot");
+    new IntersectionObserver((es, o) => {
+      if (!es.some(e => e.isIntersecting)) return; o.disconnect();
+      loadScript("https://unpkg.com/@splinetool/viewer@2.0.248/build/spline-viewer.js", true).then(() => {
+        const v = document.createElement("spline-viewer"); v.setAttribute("url", CFG.spline); v.setAttribute("loading-anim-type", "spinner-small-light");
+        slot.prepend(v);
+      }).catch(() => { slot.hidden = true; });
+    }, { rootMargin: "400px" }).observe(slot);
+    slot.hidden = false;
+  }
+
+  /* avisos: the form posts JSON to the Make webhook; without one it falls back to a prefilled GitHub issue */
+  const form = $("#aviso"), st = $("#avStatus"), send = $("#avSend");
+  form.addEventListener("submit", async e => {
+    e.preventDefault();
+    const email = $("#avEmail").value.trim(), tipo = $("#avTipo").value, msg = $("#avMsg").value.trim();
+    st.className = "status";
+    if (form.web.value) return;
+    if (tipo === "novedades" && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { st.className = "status err"; st.textContent = "Escribe un correo válido para poder avisarte."; $("#avEmail").focus(); return; }
+    if (tipo !== "novedades" && !msg) { st.className = "status err"; st.textContent = "Cuéntanos tu idea o el fallo en el mensaje."; $("#avMsg").focus(); return; }
+    if (!CFG.make) {
+      if (tipo === "novedades") { st.textContent = "Los avisos por correo aún no están activos: mientras tanto, sigue las versiones en GitHub (Watch → Releases)."; return; }
+      const title = (tipo === "idea" ? "Idea: " : "Fallo: ") + msg.split("\n")[0].slice(0, 70);
+      open_(`https://github.com/LukOffMon/HighPerformanceClaude/issues/new?title=${encodeURIComponent(title)}&body=${encodeURIComponent(msg + "\n\n(enviado desde la web de GeekMcON)")}`);
+      st.className = "status ok"; st.textContent = "Te abrimos GitHub con tu mensaje listo para publicar."; return;
+    }
+    send.disabled = true; send.textContent = "Enviando…";
+    try {
+      /* form-encoded = a "simple" request: no CORS preflight, and Make maps each field on its own */
+      const r = await fetch(CFG.make, { method: "POST",
+        body: new URLSearchParams({ email, tipo, mensaje: msg, pagina: location.href.split("#")[0], idioma: navigator.language, enviado: new Date().toISOString() }) });
+      if (!r.ok) throw new Error(r.status);
+      form.reset(); st.className = "status ok";
+      st.textContent = tipo === "novedades" ? "¡Listo! Te avisaremos cuando salga una versión nueva." : "¡Gracias! Lo recibimos.";
+      floatSay("¡Recibido! Lo guardé en mi cajón de pendientes.", "celebrate");
+    } catch {
+      st.className = "status err"; st.textContent = "No se pudo enviar. Revisa tu conexión e inténtalo de nuevo.";
+    } finally { send.disabled = false; send.textContent = "Enviar"; }
+  });
+  function open_(url) { window.open(url, "_blank", "noopener"); }
+
+  /* scrolling or arrowing down from the hero unrolls the paper instead of showing empty space */
+  addEventListener("wheel", e => { if (!body.classList.contains("open") && e.deltaY > 12) open(); }, { passive: true });
+  let ty = null;
+  addEventListener("touchstart", e => { ty = e.touches[0].clientY; }, { passive: true });
+  addEventListener("touchmove", e => { if (ty !== null && !body.classList.contains("open") && ty - e.touches[0].clientY > 40) { ty = null; open(); } }, { passive: true });
+  addEventListener("keydown", e => { if (!body.classList.contains("open") && ["ArrowDown", "PageDown", "End"].includes(e.key) && !e.target.closest("input,textarea,select")) { e.preventDefault(); open(); } });
+  $("#skip").addEventListener("click", e => { e.preventDefault(); open("que-es"); setTimeout(() => { const h = $("#que-es h2"); h.tabIndex = -1; h.focus({ preventScroll: true }); }, reduce ? 50 : 1600); });
+
+  /* paper-used meter in the index + back to top */
+  const prog = $("#progress"), sheet = $("#sheet");
+  let pt = false;
+  addEventListener("scroll", () => {
+    if (pt) return; pt = true;
+    requestAnimationFrame(() => {
+      const r = sheet.getBoundingClientRect(), total = r.height - innerHeight;
+      prog.style.setProperty("--p", total > 0 ? Math.min(1, Math.max(0, -r.top / total)) : 0);
+      body.classList.toggle("deep", body.classList.contains("open") && scrollY > innerHeight * 1.5);
+      pt = false;
+    });
+  }, { passive: true });
+  $("#totop").addEventListener("click", () => $("#reroll").click());
 })();
+
 </script>
