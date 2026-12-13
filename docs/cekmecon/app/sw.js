@@ -1,6 +1,6 @@
 /* GeekMcON Web service worker: after the first visit the app opens and works with no connection.
    Stale-while-revalidate: answer from cache instantly, refresh the cache from the network when online. */
-const CACHE = "cekmecon-web-c24b32c7e701";
+const CACHE = "cekmecon-web-1ad123b66fe3";
 const CORE = ["./", "./index.html", "./manifest.webmanifest", "./ui/style.css", "./ui/themes.js", "./ui/app.js", "./ui/ascii.js", "./ui/mascot.js", "./ui/neurons.js", "./ui/webstore.js", "./ui/logo.svg", "./ui/icon.png"];
 
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE)).then(() => self.skipWaiting())); });
