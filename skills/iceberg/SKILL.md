@@ -19,13 +19,18 @@ Paths like `scripts/…` and `references/…` are relative to this skill's direc
 
 Upgrade the moment hidden complexity appears. Never downgrade to skip verification.
 
-## 1. Memory first (Obsidian, if present)
-For standard and deep tasks run `python3 scripts/vault.py context <project>`. It prints the user's profile, the project note and recent lessons, capped. If it exits 3 there is no vault: continue without it and mention `/hpc:obsidian` once at the end. Use `scripts/vault.py recall "<keywords>"` only when past work on the same topic is likely. Never browse the vault with file reads.
+## 1. Memory first
+For standard and deep tasks, load what is already known before exploring. Use the first source that exists:
+1. **GeekMcON** (`cekmecon_*` tools available): `cekmecon_open_project` once (path = project root, query = task keywords). Treat its capped pack as already read; `cekmecon_search` before re-exploring a topic.
+2. **Obsidian**: `python3 scripts/vault.py context <project>` prints the profile, project note and recent lessons, capped. Exit 3 means no vault: continue and mention `/hpc:obsidian` once at the end. `vault.py recall "<keywords>"` only when past work on the topic is likely.
+3. Neither: continue; the repo's `CLAUDE.md` is the memory.
+Never browse a vault with file reads. A memory pack that contradicts the code loses to the code: say so and update the memory.
 
 ## 2. The descent
 1. **Surface** — the request in one sentence; the deliverable and who uses it.
 2. **Waterline** — the goal behind the goal; implicit requirements a senior would include; repo rules (CLAUDE.md, versions, permissions); ambiguities resolved from evidence or a sensible default. Ask only what changes the build: max 3 questions, each with a recommended default. Probes per task type: `references/depth-probes.md`.
 3. **Depths** — irreversible or outward-facing steps (confirm them); where you are likely to be wrong; improvement areas (do those in scope, list the rest); for costly-to-reverse choices, two options against explicit criteria.
+   **Pre-mortem** (deep tasks): assume it already failed in the user's hands and name the 2–3 likeliest causes. Each becomes an acceptance check or a watched risk in the brief.
 4. **Toolbelt** (deep tasks, new projects, or when asked) — run `python3 scripts/toolbelt.py`. Recommend only missing tools this task would use, with the install command, and the permission allowlist. Never install or write settings without a yes. Catalogue and rules: `references/toolbelt.md`.
 5. **Bedrock** — rewrite the request as the brief the user would have written with perfect knowledge (template in `references/depth-probes.md`): ≤15 lines, observable acceptance checks, a token budget (what to read by range, which searches to batch, what to delegate, what to skip), and vertical slices.
 
@@ -34,6 +39,7 @@ Show the brief, then proceed. Wait only for blocking questions or irreversible s
 ## 3. The ascent
 - **Gate**: build only when every acceptance check has a way to be observed.
 - Slice by slice: build → run the check → read the output → keep the evidence.
+- **Verification ladder** (climb as high as the slice needs; without the `high-performance` skill this is the default): parse/lint/typecheck → tests that exercise the change → run it for real → see it (browser, screenshot, CLI output) → try to break it (empty, huge, wrong, offline, second run).
 - **Steel, not stubbornness**: two failures on one approach → new evidence and a new approach. Never repeat a failing action. Never call something done to escape it; report it blocked with what you tried.
 - Hidden complexity → one-line brief update and re-tier, never silent drift.
 
@@ -44,8 +50,11 @@ Show the brief, then proceed. Wait only for blocking questions or irreversible s
 - Think hard on decisions and risks; spend nothing narrating easy steps.
 - Lead every reply with the result.
 
-## 5. Surface the result
+## 5. Done gate
+Before saying done, re-read each acceptance check and pair it with the evidence that satisfies it (command and output, screenshot, test name). A check without evidence is reported as not verified, never as done. Re-run the cheapest full check once after the last edit.
+
+## 6. Surface the result
 - **Delivered** (paths, links) · **Verified** (what you saw, how) · **Not verified** · **Below the waterline** (≤3 improvements not done, one line each).
-- Memory (if a vault exists, standard and deep tasks): save the brief plus outcome with `vault.py save --title … --project …` (body on stdin), and each lesson that would have saved time with `vault.py lesson "…" --project …`. One line per lesson, no secrets, no code dumps.
+- Memory (standard and deep tasks), same source as step 1: with GeekMcON, `cekmecon_remember` one line per `decision`, `lesson` and `log`; with Obsidian, `vault.py save --title … --project …` (body on stdin) for the brief plus outcome and `vault.py lesson "…" --project …` per lesson. No secrets, no code dumps.
 
 Reply in the user's language.
