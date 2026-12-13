@@ -127,7 +127,7 @@
     if (!opts.compact) {
       panel = document.createElement("div"); panel.className = "nv-panel";
       panel.innerHTML = `
-        <div class="nv-brand"><span>🧠 Neuronas</span><small>${esc(opts.title || "GeekMcON")}</small></div>
+        <div class="nv-brand"><span>Neuronas</span><small>${esc(opts.title || "GeekMcON")}</small></div>
         <div><div class="nv-h">Forma</div><div class="nv-grid" data-k="form">${FORMS.map(([k, l]) => `<button type="button" data-v="${k}">${l}</button>`).join("")}</div></div>
         <div><div class="nv-h">Color</div><div class="nv-grid c2" data-k="color">${COLORS.map(([k, l]) => `<button type="button" data-v="${k}">${l}</button>`).join("")}</div></div>
         <div><div class="nv-h">Mostrar</div>
@@ -151,15 +151,15 @@
         st.focus = st.focus === +b.dataset.g ? null : +b.dataset.g; renderLegend(); computeHL();
       });
       const tools = document.createElement("div"); tools.className = "nv-tools";
-      tools.innerHTML = `<button type="button" data-z="1" title="Acercar" aria-label="Acercar">＋</button><button type="button" data-z="-1" title="Alejar" aria-label="Alejar">−</button><button type="button" data-z="0" title="Centrar" aria-label="Centrar">⟲</button>` +
-        (opts.onClose ? `<button type="button" data-x title="Cerrar" aria-label="Cerrar">✕</button>` : "");
+      tools.innerHTML = `<button type="button" data-z="1" title="Acercar" aria-label="Acercar">+</button><button type="button" data-z="-1" title="Alejar" aria-label="Alejar">−</button><button type="button" data-z="0" title="Centrar" aria-label="Centrar">⟲</button>` +
+        (opts.onClose ? `<button type="button" data-x title="Cerrar" aria-label="Cerrar">x</button>` : "");
       root.append(tools);
       tools.addEventListener("click", e => {
         const b = e.target.closest("button"); if (!b) return;
         if (b.hasAttribute("data-x")) return opts.onClose();
         const z = +b.dataset.z; if (!z) { zoom = 1; panX = panY = 0; } else zoom = clamp(zoom * (z > 0 ? 1.25 : .8), .4, 5);
       });
-      const tg = document.createElement("button"); tg.type = "button"; tg.className = "nv-toggle"; tg.textContent = "☰ Ajustes";
+      const tg = document.createElement("button"); tg.type = "button"; tg.className = "nv-toggle"; tg.textContent = ":: Ajustes";
       tg.onclick = () => { root.classList.toggle("closed"); resize(); };
       root.append(tg);
       const closeBtn = document.createElement("button"); closeBtn.type = "button"; closeBtn.textContent = "Ocultar panel ‹"; closeBtn.style.marginTop = "4px";

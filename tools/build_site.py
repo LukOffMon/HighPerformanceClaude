@@ -28,7 +28,7 @@ HEAD = (
 EXTRA_HEAD = {"cekmecon": "<style>[hidden]{display:none!important}img{max-width:100%}</style>\n"}
 UI = ROOT / "apps" / "cekmecon" / "cekmecon" / "ui"
 WEBAPP_SRC, WEBAPP = SITE / "cekmecon-app", DOCS / "cekmecon" / "app"
-WEB_UI = ("app.js", "style.css", "mascot.js", "neurons.js", "webstore.js", "logo.svg", "icon.png")
+WEB_UI = ("app.js", "style.css", "themes.js", "ascii.js", "mascot.js", "neurons.js", "webstore.js", "logo.svg", "icon.png")
 
 
 def webapp_files() -> dict:

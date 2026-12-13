@@ -18,13 +18,14 @@ SKIP = {"__pycache__", ".DS_Store"}
 def build(skill: Path) -> bytes:
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as zf:
-        for path in sorted(skill.rglob("*")):
+        for path in sorted(skill.rglob("*"), key=lambda p: p.relative_to(skill).as_posix()):  # case-sensitive, like Linux
             if path.is_dir() or any(part in SKIP for part in path.parts) or path.suffix == ".pyc":
                 continue
             arc = Path(skill.name) / path.relative_to(skill)
             info = zipfile.ZipInfo(arc.as_posix(), date_time=(2026, 1, 1, 0, 0, 0))
             info.external_attr = (0o755 if path.suffix in (".py", ".sh") else 0o644) << 16
             info.compress_type = zipfile.ZIP_DEFLATED
+            info.create_system = 3  # Unix, whatever OS builds it: same bytes on Windows and CI
             zf.writestr(info, path.read_bytes())
     return buf.getvalue()
 

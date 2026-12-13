@@ -17,7 +17,7 @@ a = Analysis(
     [str(HERE / "entry.py")],
     pathex=[str(APP)],
     datas=[(str(UI), "cekmecon/ui"), (str(SKILL), "cekmecon/skill")],
-    hiddenimports=["cekmecon.desktop", "cekmecon.mcp", "cekmecon.update", "pystray._win32", "PIL.ImageOps", "PIL.ImageDraw"],
+    hiddenimports=["cekmecon.desktop", "cekmecon.companion", "cekmecon.mcp", "cekmecon.update", "pystray._win32", "PIL.ImageOps", "PIL.ImageDraw"],
     excludes=["tkinter", "_tkinter"],
     noarchive=False,
 )

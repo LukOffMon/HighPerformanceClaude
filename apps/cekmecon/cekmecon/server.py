@@ -378,7 +378,7 @@ def make_handler(app: App):
                     return self.send(200, {"path": path})
                 if u.path == "/api/task/toggle":
                     r = app.vault.toggle_task(a["path"], int(a["line"]), str(a.get("text") or ""))
-                    app.emit("save", ("Tarea hecha ✓ " if r["done"] else "Tarea reabierta ") + Path(a["path"]).stem, mood="celebrate" if r["done"] else "idle")
+                    app.emit("save", ("Tarea hecha: " if r["done"] else "Tarea reabierta ") + Path(a["path"]).stem, mood="celebrate" if r["done"] else "idle")
                     return self.send(200, r)
                 if u.path == "/api/organize":
                     return self.send(200, app.org.organize())

@@ -209,7 +209,7 @@
   async function seed() {
     const DAY = 86400, t0 = now();
     const S = [
-      ["Welcome.md", 0, "# Bienvenida\n\nEsta es la **versión web** de GeekMcON: corre en tu navegador, sin instalar nada.\n\n- Tus notas se guardan en *este* navegador (no salen a ningún servidor).\n- **Exportar** baja un .zip con todo en Markdown; ábrelo con la app de escritorio u Obsidian.\n- **Importar** sube una carpeta de notas .md.\n- Abre **🧠 Neuronas** para ver tu memoria como una red viva.\n\nEmpieza por [[Perfil]] o por el proyecto [[demo]]. #inicio"],
+      ["Welcome.md", 0, "# Bienvenida\n\nEsta es la **versión web** de GeekMcON: corre en tu navegador, sin instalar nada.\n\n- Tus notas se guardan en *este* navegador (no salen a ningún servidor).\n- **Exportar** baja un .zip con todo en Markdown; ábrelo con la app de escritorio u Obsidian.\n- **Importar** sube una carpeta de notas .md.\n- Abre ** Neuronas** para ver tu memoria como una red viva.\n\nEmpieza por [[Perfil]] o por el proyecto [[demo]]. #inicio"],
       ["Profile.md", 2, "---\ntitle: Perfil\n---\n# Perfil\n\nCómo me gusta trabajar con Claude:\n\n- Respuestas cortas, en español.\n- Probar antes de decir que algo está listo.\n\nVer [[Bienvenida]]."],
       ["Projects/demo/README.md", 40, "---\nproject: demo\nkind: brief\ntitle: demo\n---\n# demo\n\nApp de ejemplo para ver cómo GeekMcON ordena un proyecto.\n\n- Decisiones: [[Decisions]]\n- Lecciones: [[Lessons]]\n- Tareas: [[Tasks]]\n- Arquitectura: [[Arquitectura]]"],
       ["Projects/demo/Decisions.md", 30, "---\nproject: demo\nkind: decisions\n---\n# Decisions\n\n- 2026-10-02 · SQLite con FTS5 para buscar, sin servidor aparte. Ver [[SQLite FTS5]].\n- 2026-10-20 · Deploy en contenedor único. Ver [[Despliegue]]."],
@@ -272,7 +272,7 @@
     if (p === "/api/note/archive") { const r = await move(body.path, "Archive"); emit("save", "Archivada " + r.split("/").pop(), "idle"); return { path: r }; }
     if (p === "/api/daily") { const r = await daily(body.day); emit("save", "Nota del día " + r.split("/").pop().replace(/\.md$/, ""), "write"); return { path: r }; }
     if (p === "/api/capture") { const r = await capture(body.text); emit("save", "Capturado en la nota de hoy", "write"); return { path: r }; }
-    if (p === "/api/task/toggle") { const r = await toggleTask(body.path, +body.line, body.text); emit("save", (r.done ? "Tarea hecha ✓ " : "Tarea reabierta ") + r.path.split("/").pop().replace(/\.md$/, ""), r.done ? "celebrate" : "idle"); return r; }
+    if (p === "/api/task/toggle") { const r = await toggleTask(body.path, +body.line, body.text); emit("save", (r.done ? "Tarea hecha [ok] " : "Tarea reabierta ") + r.path.split("/").pop().replace(/\.md$/, ""), r.done ? "celebrate" : "idle"); return r; }
     if (p === "/api/organize") { const r = await organize(); emit("organize", `Ordené el Inbox: ${r.moved.length} movidas`, "celebrate"); return r; }
     if (p === "/api/clients/revoke") return { ok: true };
     throw new Error("not found");

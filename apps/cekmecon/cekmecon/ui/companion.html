@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rollito · GeekMcON</title>
+<script src="/ui/themes.js"></script>
+<style>
+  html,body{margin:0;height:100%;background:transparent!important;overflow:hidden;color-scheme:light dark}
+  body{font:12px/1.35 "Cascadia Mono","Cascadia Code",ui-monospace,Consolas,monospace;color:var(--ink,#e8f2ea);user-select:none;-webkit-user-select:none}
+  .stage{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding-bottom:4px}
+  /* speech bubble, drawn like a terminal box */
+  .bubble{position:absolute;left:8px;right:8px;bottom:186px;padding:8px 10px 9px;border:1px solid color-mix(in srgb,var(--accent,#3fd27a) 55%,transparent);
+    background:color-mix(in srgb,var(--panel,#0f1a13) 92%,transparent);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.28);
+    opacity:0;transform:translateY(6px) scale(.98);transition:opacity .18s,transform .22s cubic-bezier(.3,1.4,.5,1);pointer-events:none}
+  .bubble.on{opacity:1;transform:none;pointer-events:auto}
+  .bubble::after{content:"";position:absolute;left:50%;bottom:-6px;width:10px;height:10px;transform:translateX(-50%) rotate(45deg);
+    background:inherit;border-right:1px solid color-mix(in srgb,var(--accent,#3fd27a) 55%,transparent);border-bottom:1px solid color-mix(in srgb,var(--accent,#3fd27a) 55%,transparent)}
+  .bubble .tag{display:block;font-size:9.5px;letter-spacing:.08em;text-transform:lowercase;color:var(--accent,#3fd27a);margin-bottom:3px}
+  .bubble .tag::before{content:"// "}
+  .bubble .txt{display:block;max-height:84px;overflow:hidden;word-break:break-word}
+  .bubble .txt::after{content:"_";animation:blink 1s steps(1) infinite;color:var(--accent,#3fd27a)}
+  .bubble.done .txt::after{content:""}
+  .bubble ol{margin:0;padding:0;list-style:none;max-height:96px;overflow:hidden}
+  .bubble li{display:flex;gap:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .bubble li b{font-weight:400;color:var(--muted,#9fb3a6);flex:none}
+  .bubble.action{cursor:pointer}
+  @keyframes blink{50%{opacity:0}}
+  .buddy{position:relative;cursor:pointer}
+  .buddy .rb{--rb-ink:var(--accent,#3fd27a)}
+  /* tiny counter under him */
+  .meta{display:flex;gap:8px;align-items:center;font-size:9.5px;color:var(--muted,#9fb3a6);background:color-mix(in srgb,var(--panel,#0f1a13) 80%,transparent);
+    padding:2px 8px;border-radius:99px;border:1px solid color-mix(in srgb,var(--line,#2a3a30) 80%,transparent);margin-top:-4px}
+  .meta i{font-style:normal;color:var(--accent,#3fd27a)}
+  .meta .dot{width:6px;height:6px;border-radius:50%;background:var(--muted,#9fb3a6)}
+  .meta .dot.live{background:var(--accent,#3fd27a);box-shadow:0 0 8px var(--accent,#3fd27a);animation:pulse 1.2s ease-in-out infinite}
+  @keyframes pulse{50%{opacity:.35}}
+  /* hover toolbar */
+  .bar{position:absolute;top:6px;right:6px;display:flex;gap:2px;opacity:0;transform:translateY(-4px);transition:.16s}
+  body:hover .bar{opacity:1;transform:none}
+  .bar button,.grip{all:unset;cursor:pointer;font-size:10.5px;padding:3px 6px;border-radius:5px;color:var(--muted,#9fb3a6);
+    background:color-mix(in srgb,var(--panel,#0f1a13) 88%,transparent);border:1px solid color-mix(in srgb,var(--line,#2a3a30) 80%,transparent)}
+  .bar button:hover{color:var(--accent-ink,#06130b);background:var(--accent,#3fd27a)}
+  .grip{cursor:grab;letter-spacing:-1px}
+  .grip:active{cursor:grabbing}
+  [data-motion=off] .bubble,[data-motion=off] .bar{transition:none}
+</style>
+</head>
+<body>
+<div class="stage">
+  <div class="bar" role="toolbar" aria-label="Rollito">
+    <span class="grip pywebview-drag-region" title="Arrastra para moverme">::::</span>
+    <button id="cOpen" title="Abrir GeekMcON">abrir</button>
+    <button id="cMute" title="Sin globos de texto">silencio</button>
+    <button id="cHide" title="Ocultar el Rollito flotante (vuelve desde Ajustes o la bandeja)">ocultar</button>
+  </div>
+  <div class="bubble" id="bubble" role="status" aria-live="polite"></div>
+  <div class="buddy" id="buddy" title="Clic: lo último que hice · Doble clic: abrir GeekMcON"></div>
+  <div class="meta"><span class="dot" id="dot"></span><span><i id="cNotes">0</i> apuntes hoy</span><span id="cState">listo</span></div>
+</div>
+<script src="/ui/ascii.js"></script>
+<script src="/ui/mascot.js"></script>
+<script src="/ui/companion.js"></script>
+</body>
+</html>
