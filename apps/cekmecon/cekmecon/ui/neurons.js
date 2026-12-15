@@ -484,17 +484,21 @@
       if (G.nodes.length) layout();
     }
 
-    /* frame budget: the full view 60 fps while dragged or hovered, 30 otherwise; the compact home preview 20.
-       Without window focus 5 fps, and nothing at all while the native window sleeps (html.asleep). It used to run at
-       the display's refresh rate with up to 5000 particles: about one CPU core plus GPU, all the time. */
+    /* frame budget while someone is looking (focus or recent pointer/key input, see Ascii.attentive): 60 fps in the
+       full view or while dragged/hovered, 30 for the compact home preview. Away (another app for 30 s) 5 fps, and
+       nothing at all while the native window sleeps (html.asleep). It used to run at the display's refresh rate with
+       up to 5000 particles whether or not anyone looked: about one CPU core plus GPU, all the time. */
     let lastDraw = 0;
-    const budget = () => !document.hasFocus() ? 5 : dragging || hover >= 0 ? 60 : opts.compact ? 20 : 30;
+    const looking = () => (window.Ascii && Ascii.attentive ? Ascii.attentive() : document.hasFocus());
+    const budget = () => !looking() ? 5 : dragging || hover >= 0 || !opts.compact ? 60 : 30;
     function frame(t) {
       raf = 0;
       if (!alive || htmlRoot.classList.contains("asleep")) return;   // the class observer below restarts it
       if (lastDraw && t - lastDraw < 1000 / budget() - 4) { raf = requestAnimationFrame(frame); return; }
       lastDraw = t;
-      const dt = Math.min(64, t - (lastT || t)); lastT = t;
+      // the cap only guards against long pauses; it must allow a whole frame at the lowest budget (5 fps = 200 ms),
+      // or the spin and the morphs run in slow motion
+      const dt = Math.min(250, t - (lastT || t)); lastT = t;
       const f = st.form, d3 = D3.has(f);
       yawT = d3 ? yawT : 0;
       if (d3 && st.spin && !dragging) yawT += spinV * dt / 16;

@@ -121,8 +121,11 @@
   $("#homeBtn").onclick = () => goHome();
 
   /* in another app: decorative CSS loops (connection halo, aurora) pause; html.blurred in style.css */
-  const blurState = () => root.classList.toggle("blurred", !document.hasFocus());
-  addEventListener("focus", blurState); addEventListener("blur", blurState); blurState();
+  const blurState = () => root.classList.toggle("blurred", !Ascii.attentive());
+  let blurT = 0; const blurSoon = () => { clearTimeout(blurT); blurT = setTimeout(blurState, 31000); };
+  addEventListener("focus", blurState); addEventListener("blur", () => { blurState(); blurSoon(); });
+  addEventListener("pointermove", () => { if (root.classList.contains("blurred")) blurState(); blurSoon(); }, { passive: true });
+  blurState();
   function netStatus() {
     const on = navigator.onLine !== false;
     $("#netDot").className = "net " + (on ? "on" : "off");
