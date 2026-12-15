@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 ### Changed
+- **GeekMcON 1.3.3 — full quality in front.** The desktop app now asks Windows which window is in front (every 0.5 s) and tells the page (`GeekMcON.active`). With GeekMcON in front everything animates as in 1.3.0: ASCII background, Rollito and logotype at 30 fps, Neuronas at 60. Behind another app it slows down at once (background 4 fps, other views 10 at most, Neuronas 5); in the tray or minimised nothing animates. 1.3.2 guessed attention from page focus and recent input, which dropped the background to 3–8 fps while you were looking at it. The web version keeps that fallback.
 - **GeekMcON 1.3.2 — light and smooth.** Measuring 1.3.1 on an installed copy showed two more always-on costs; the first caps for them made the window lag, which 1.3.2 also fixes.
   - The live Neuronas preview on the home screen (up to 5,000 particles) ran at the display's refresh rate whether or not anyone looked: now 30 fps (60 in the full view or while dragging/hovering), 5 after 30 s in another app, nothing while the window sleeps.
   - The connection dot's "breathe" animated `box-shadow`, which repainted every frame forever (GPU process 0.39 → 0.08 cores); its halo now animates opacity/transform only and pauses, with the aurora, while you are in another app.
