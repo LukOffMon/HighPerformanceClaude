@@ -599,10 +599,11 @@ body.deep .totop { opacity: 1; transform: none; pointer-events: auto; }
   function loop(now) {
     raf = 0;
     if (!wanted()) return;
-    const calm = motion() === "calm" ? 2 : 1;
+    const calm = motion() === "calm" ? 2 : 1, focused = document.hasFocus();
     for (const v of live) {
       if (!v.visible) continue;
-      const fps = Math.max(1, (v.scene.fps ? v.scene.fps() : v.fps) || 30);
+      let fps = Math.max(1, (v.scene.fps ? v.scene.fps() : v.fps) || 30);
+      if (!focused && !v.anyFocus) fps = Math.min(fps, 10); // you are in another app: keep it alive, not smooth
       if (now - v.last < (1000 / fps) * calm * v.slow - 4) continue; // -4 ms: rAF ticks are not exact
       v.last = now;
       const a = performance.now(); v.draw(now / 1000);
@@ -622,7 +623,7 @@ body.deep .totop { opacity: 1; transform: none; pointer-events: auto; }
     pre.className = "ascii " + (o.className || "");
     pre.setAttribute("aria-hidden", "true");
     el.appendChild(pre);
-    const v = { pre, cols: o.cols || 40, rows: o.rows || 20, scene: o.scene, visible: true, t0: performance.now() / 1000, fps: o.fps || 30, last: 0, slow: 1, cost: 0, text: "" };
+    const v = { pre, cols: o.cols || 40, rows: o.rows || 20, scene: o.scene, visible: true, t0: performance.now() / 1000, fps: o.fps || 30, anyFocus: !!o.anyFocus, last: 0, slow: 1, cost: 0, text: "" };
     v.buf = new Float32Array(v.cols * v.rows);
     v.gly = new Array(v.cols * v.rows); // per-cell glyph overrides (contours drawn by the scene)
     v.draw = t => {
@@ -813,8 +814,8 @@ body.deep .totop { opacity: 1; transform: none; pointer-events: auto; }
     };
     const scene = {
       state: S,
-      /* asleep he only breathes and drifts Zs, idle he bobs and blinks: neither needs 30 fps (a spin or a drag does) */
-      fps() { return S.drag || Math.abs(S.yawV) > .002 ? 30 : S.mood === "sleep" ? 8 : S.mood === "idle" ? 20 : 30; },
+      /* asleep he only breathes and drifts Zs, idle he bobs and blinks: 6 and 12 fps are enough (a spin, a drag or a mood gets 30) */
+      fps() { return S.drag || Math.abs(S.yawV) > .002 ? 30 : S.mood === "sleep" ? 6 : S.mood === "idle" ? 12 : 30; },
       mood(m, t) { S.mood = m; S.since = t ?? S.now ?? 0; if (m === "write" || m === "note" || m === "file") S.progress = m === "file" ? 1 : 0; },
       lookAt(x, y) { S.lookT = [clamp(x, -1, 1), clamp(y, -1, 1)]; },
       drag(dx) { S.yawV += dx * .004; S.drag = 2; },
@@ -962,8 +963,11 @@ body.deep .totop { opacity: 1; transform: none; pointer-events: auto; }
       }
     }
     const seed = [];
+    let tNow = 0;
     return {
+      fps() { return tNow < 2 ? 30 : 12; }, // the reveal needs 30 fps; afterwards only the shine moves
       render(buf, cols, rows, t, gly) {
+        tNow = t;
         if (!mask || mc !== cols || mr !== rows) build(cols, rows);
         const reveal = o.reveal === false ? 9 : t / 1.1;
         for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
@@ -1063,7 +1067,7 @@ body.deep .totop { opacity: 1; transform: none; pointer-events: auto; }
   const CSS = `
 .rb{position:relative;display:inline-grid;place-items:center;user-select:none;-webkit-user-select:none;cursor:grab}
 .rb:active{cursor:grabbing}
-.rb .ascii{margin:0;font:var(--rb-fs,6px)/1 "Cascadia Mono","Cascadia Code",ui-monospace,Menlo,Consolas,monospace;letter-spacing:0;white-space:pre;color:var(--rb-ink,var(--accent,#3fd27a));
+.rb .ascii{margin:0;contain:layout paint;font:var(--rb-fs,6px)/1 "Cascadia Mono","Cascadia Code",ui-monospace,Menlo,Consolas,monospace;letter-spacing:0;white-space:pre;color:var(--rb-ink,var(--accent,#3fd27a));
   text-shadow:0 0 .6em color-mix(in srgb,var(--rb-ink,var(--accent,#3fd27a)) 45%,transparent)}`;
   const COLS = 64, ROWS = 36;
   const views = new Set();
@@ -1093,7 +1097,7 @@ body.deep .totop { opacity: 1; transform: none; pointer-events: auto; }
     const scene = Ascii.rollito();
     const big = size >= 170, cols = opts.cols || (big ? COLS : 46), rows = opts.rows || (big ? ROWS : 26);
     wrap.style.setProperty("--rb-fs", (size / rows).toFixed(2) + "px");
-    const view = Ascii.mount(wrap, { cols, rows, scene, drag: true });
+    const view = Ascii.mount(wrap, { cols, rows, scene, drag: true, anyFocus: !!opts.anyFocus });
     const v = { wrap, scene }; views.add(v);
     let timer = null, sleepTimer = null, cur = "idle";
     function mood(m, ms) {
@@ -1601,9 +1605,16 @@ body.deep .totop { opacity: 1; transform: none; pointer-events: auto; }
       if (G.nodes.length) layout();
     }
 
+    /* frame budget: the full view 60 fps while dragged or hovered, 30 otherwise; the compact home preview 20.
+       Without window focus 5 fps, and nothing at all while the native window sleeps (html.asleep). It used to run at
+       the display's refresh rate with up to 5000 particles: about one CPU core plus GPU, all the time. */
+    let lastDraw = 0;
+    const budget = () => !document.hasFocus() ? 5 : dragging || hover >= 0 ? 60 : opts.compact ? 20 : 30;
     function frame(t) {
       raf = 0;
-      if (!alive) return;
+      if (!alive || htmlRoot.classList.contains("asleep")) return;   // the class observer below restarts it
+      if (lastDraw && t - lastDraw < 1000 / budget() - 4) { raf = requestAnimationFrame(frame); return; }
+      lastDraw = t;
       const dt = Math.min(64, t - (lastT || t)); lastT = t;
       const f = st.form, d3 = D3.has(f);
       yawT = d3 ? yawT : 0;
@@ -1786,6 +1797,9 @@ body.deep .totop { opacity: 1; transform: none; pointer-events: auto; }
     io.observe(root);
     const onVis = () => { visible = !document.hidden; if (visible) { lastT = 0; schedule(); } };
     document.addEventListener("visibilitychange", onVis);
+    const htmlRoot = document.documentElement;
+    const mo = new MutationObserver(() => { if (!htmlRoot.classList.contains("asleep")) { lastT = 0; schedule(); } });
+    mo.observe(htmlRoot, { attributes: true, attributeFilter: ["class"] });
 
     function setColor(c) { st.color = c; st.focus = null; forceCache = {}; regroup(); computeHL(); layout(); syncButtons(); if (opts.onChange) opts.onChange({ form: st.form, color: st.color }); }
 
@@ -1797,7 +1811,7 @@ body.deep .totop { opacity: 1; transform: none; pointer-events: auto; }
       highlight(q) { st.q = (q || "").toLowerCase(); if (searchEl) searchEl.value = q || ""; computeHL(); return api; },
       get form() { return st.form; },
       get stats() { return { notes: G.nodes.length, links: G.edges.length, particles: P, groups: groups.length }; },
-      destroy() { alive = false; ro.disconnect(); io.disconnect(); document.removeEventListener("visibilitychange", onVis); if (raf) cancelAnimationFrame(raf); host.innerHTML = ""; },
+      destroy() { alive = false; ro.disconnect(); io.disconnect(); mo.disconnect(); document.removeEventListener("visibilitychange", onVis); if (raf) cancelAnimationFrame(raf); host.innerHTML = ""; },
     };
     api.setData(opts.data || { nodes: [], edges: [] });
     return api;

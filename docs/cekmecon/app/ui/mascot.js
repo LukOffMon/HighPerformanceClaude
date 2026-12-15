@@ -6,7 +6,7 @@
   const CSS = `
 .rb{position:relative;display:inline-grid;place-items:center;user-select:none;-webkit-user-select:none;cursor:grab}
 .rb:active{cursor:grabbing}
-.rb .ascii{margin:0;font:var(--rb-fs,6px)/1 "Cascadia Mono","Cascadia Code",ui-monospace,Menlo,Consolas,monospace;letter-spacing:0;white-space:pre;color:var(--rb-ink,var(--accent,#3fd27a));
+.rb .ascii{margin:0;contain:layout paint;font:var(--rb-fs,6px)/1 "Cascadia Mono","Cascadia Code",ui-monospace,Menlo,Consolas,monospace;letter-spacing:0;white-space:pre;color:var(--rb-ink,var(--accent,#3fd27a));
   text-shadow:0 0 .6em color-mix(in srgb,var(--rb-ink,var(--accent,#3fd27a)) 45%,transparent)}`;
   const COLS = 64, ROWS = 36;
   const views = new Set();
@@ -36,7 +36,7 @@
     const scene = Ascii.rollito();
     const big = size >= 170, cols = opts.cols || (big ? COLS : 46), rows = opts.rows || (big ? ROWS : 26);
     wrap.style.setProperty("--rb-fs", (size / rows).toFixed(2) + "px");
-    const view = Ascii.mount(wrap, { cols, rows, scene, drag: true });
+    const view = Ascii.mount(wrap, { cols, rows, scene, drag: true, anyFocus: !!opts.anyFocus });
     const v = { wrap, scene }; views.add(v);
     let timer = null, sleepTimer = null, cur = "idle";
     function mood(m, ms) {

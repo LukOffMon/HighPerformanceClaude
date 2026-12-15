@@ -120,6 +120,9 @@
   $("#sideBtn").onclick = () => { const o = $("#side").classList.toggle("open"); $("#sideBtn").setAttribute("aria-expanded", String(o)); };
   $("#homeBtn").onclick = () => goHome();
 
+  /* in another app: decorative CSS loops (connection halo, aurora) pause; html.blurred in style.css */
+  const blurState = () => root.classList.toggle("blurred", !document.hasFocus());
+  addEventListener("focus", blurState); addEventListener("blur", blurState); blurState();
   function netStatus() {
     const on = navigator.onLine !== false;
     $("#netDot").className = "net " + (on ? "on" : "off");
