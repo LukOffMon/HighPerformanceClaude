@@ -200,6 +200,7 @@ body.open .tail { visibility: visible; }
 .float-buddy { position: fixed; right: calc(14px + env(safe-area-inset-right, 0px)); bottom: calc(12px + env(safe-area-inset-bottom, 0px)); z-index: 20; display: flex; align-items: flex-end; gap: 8px; opacity: 0; transform: translateY(20px); transition: opacity .6s, transform .6s; pointer-events: none; }
 body.open .float-buddy { opacity: 1; transform: none; pointer-events: auto; }
 .float-buddy .bub { max-width: min(260px, 60vw); background: var(--paper); color: var(--ink); border-radius: 14px 14px 4px 14px; padding: 8px 12px; font-size: 13.5px; margin-bottom: 48px; box-shadow: 0 10px 30px rgba(0,0,0,.4); }
+.float-buddy .bub { transition: opacity .3s, visibility .3s; }
 .float-buddy .bub b { display: block; font: 600 10px var(--mono); letter-spacing: .16em; color: #1f9a52; text-transform: uppercase; }
 
 /* ---------- v1.1: neuronas, web app, index, news ---------- */
@@ -212,6 +213,7 @@ body.open .float-buddy { opacity: 1; transform: none; pointer-events: auto; }
 .indice::-webkit-scrollbar { display: none; }
 .indice a { flex: none; font: 600 12px var(--body); color: #1f6b40; text-decoration: none; padding: 5px 11px; border-radius: 99px; background: #e2f4e2; white-space: nowrap; }
 .indice a:hover, .indice a.on { background: #0d2416; color: var(--mint); }
+@media (pointer: coarse) { .indice a { padding: 9px 13px; } }
 .indice a:focus-visible { outline: 2px solid #1f9a52; outline-offset: 2px; }
 .neuro-stage { height: clamp(380px, 62vh, 540px); margin: 14px 0 10px; border-radius: 18px; overflow: hidden; box-shadow: 0 20px 50px rgba(0,30,15,.35); }
 .neuro-chips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 0 0 14px; font: 12px var(--mono); color: var(--ink-soft); }
@@ -283,6 +285,10 @@ body.deep .totop { opacity: 1; transform: none; pointer-events: auto; }
   .aviso .row { grid-template-columns: minmax(0,1fr); }
   .web-card { grid-template-columns: minmax(0,1fr); padding: 18px; }
   .buddy-demo { grid-template-columns: 1fr; justify-items: center; text-align: center; }
+  /* on a phone the bubble would sit on the text: it shows each line for a few seconds, then gets out of the way */
+  .float-buddy .bub:not(.on) { opacity: 0; visibility: hidden; }
+  /* the index scrolls sideways: fade its right edge so it is clear there is more */
+  .indice { -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 36px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 36px), transparent); }
   .vs td:first-child { min-width: 110px; }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -692,7 +698,8 @@ body.deep .totop { opacity: 1; transform: none; pointer-events: auto; }
     "herramientas": ["Ocho herramientas y ni una relectura.", "write"],
     "faq": ["¿Dudas? Aquí abajo las respondo.", "think"],
   };
-  function floatSay(text, mood) { $("#floatSay").innerHTML = "<b>Rollito</b>" + text; floatB.mood(mood, 4000); }
+  let sayT = 0;
+  function floatSay(text, mood) { const b = $("#floatSay"); b.innerHTML = "<b>Rollito</b>" + text; b.classList.add("on"); clearTimeout(sayT); sayT = setTimeout(() => b.classList.remove("on"), 5500); floatB.mood(mood, 4000); }
 
   /* reveal sheets as they unroll into view (start visible, just tilted) */
   const io = new IntersectionObserver(es => es.forEach(e => {
