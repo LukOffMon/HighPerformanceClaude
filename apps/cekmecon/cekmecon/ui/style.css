@@ -25,7 +25,9 @@ html{background:var(--bg)}body{background:transparent;overflow:hidden}
 html.vt::view-transition-old(root){z-index:1}html.vt::view-transition-new(root){z-index:2}
 
 /* ---------- ambient background ---------- */
-.ambient{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden}
+.ambient{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden;contain:strict}
+/* the window is in the tray or minimised (Ascii.sleep): nothing animates, nothing repaints */
+html.asleep *,html.asleep *::before,html.asleep *::after{animation-play-state:paused!important}
 [data-ambient=grain] .ambient{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.55'/%3E%3C/svg%3E");opacity:.09;mix-blend-mode:multiply}
 [data-scheme=dark][data-ambient=grain] .ambient{mix-blend-mode:screen;opacity:.06}
 [data-ambient=dots] .ambient{background:radial-gradient(color-mix(in srgb,var(--ink) 16%,transparent) 1px,transparent 1.4px) 0 0/22px 22px;mask:radial-gradient(ellipse at 50% 30%,#000 30%,transparent 85%)}

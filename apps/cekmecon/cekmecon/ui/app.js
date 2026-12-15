@@ -16,7 +16,16 @@
   function localSet(k, v) { try { localStorage.setItem("cek." + k, v); } catch { } }
   /* thin progress line while any request is in flight longer than 150 ms */
   let inflight = 0, busyT;
-  const busy = d => { inflight = Math.max(0, inflight + d); clearTimeout(busyT); if (inflight) busyT = setTimeout(() => $("#busy").classList.add("on"), 150); else $("#busy").classList.remove("on"); };
+  const SPIN = ["[    ]", "[=   ]", "[==  ]", "[ == ]", "[  ==]", "[   =]"]; let spinI = 0, spinT = 0;
+  function spinner(on) { /* ASCII spinner: its timer only runs while a slow request is in flight */
+    clearInterval(spinT); spinT = 0; const el = $("#spin"); if (!el) return;
+    if (on) spinT = setInterval(() => { el.textContent = SPIN[spinI++ % SPIN.length]; }, 90); else el.textContent = "";
+  }
+  const busy = d => {
+    inflight = Math.max(0, inflight + d); clearTimeout(busyT);
+    if (inflight) busyT = setTimeout(() => { $("#busy").classList.add("on"); spinner(true); }, 150);
+    else { $("#busy").classList.remove("on"); spinner(false); }
+  };
   async function api(path, body) {
     busy(1);
     try {
@@ -107,9 +116,6 @@
   let rsz; addEventListener("resize", () => { clearTimeout(rsz); rsz = setTimeout(() => syncAmbient(true), 250); });
   addEventListener("pointermove", e => { if (amb) ambScene.pointer(e.clientX / cell.w, e.clientY / cell.h); }, { passive: true });
   addEventListener("pointerdown", e => { if (amb) ambScene.ripple(e.clientX / cell.w, e.clientY / cell.h, performance.now() / 1000 - amb.t0); }, { passive: true });
-  /* ASCII spinner while requests are in flight */
-  const SPIN = ["[    ]", "[=   ]", "[==  ]", "[ == ]", "[  ==]", "[   =]"]; let spinI = 0;
-  setInterval(() => { const el = $("#spin"); if (el && $("#busy").classList.contains("on")) el.textContent = SPIN[spinI++ % SPIN.length]; else if (el) el.textContent = ""; }, 90);
 
   $("#sideBtn").onclick = () => { const o = $("#side").classList.toggle("open"); $("#sideBtn").setAttribute("aria-expanded", String(o)); };
   $("#homeBtn").onclick = () => goHome();
@@ -773,7 +779,19 @@
     $("#activity").prepend(el);
     while ($("#activity").children.length > 80) $("#activity").lastChild.remove();
   }
-  let refreshTimer;
+  let refreshTimer, staleWhileAsleep = false;
+  /* reload the tree (and the open note if Claude changed it) once events settle; while the window sleeps in the tray, only remember to do it */
+  function refreshSoon(ev) {
+    clearTimeout(refreshTimer);
+    if (root.classList.contains("asleep")) { staleWhileAsleep = true; return; }
+    refreshTimer = setTimeout(async () => {
+      const cur = S.current; await load();
+      if (cur && !S.dirty && ev.kind !== "pair") {
+        const n = await api("/api/note?path=" + encodeURIComponent(cur)).catch(() => null);
+        if (n && n.text !== S.text && !S.dirty) { S.text = n.text; $("#src").value = n.text; renderPreview(); }
+      }
+    }, 500);
+  }
   function connectEvents() {
     if (WEB) {
       CekmeconWeb.onEvent(ev => { addEvent(ev); say(ev.text, ev.mood); });
@@ -786,10 +804,11 @@
       addEvent(ev);
       say(ev.text, ev.mood);
       if (ev.kind === "pair" && ev.request) showPair(ev.request);
-      clearTimeout(refreshTimer);
-      refreshTimer = setTimeout(async () => { const cur = S.current; await load(); if (cur && !S.dirty && ev.kind !== "pair") { const n = await api("/api/note?path=" + encodeURIComponent(cur)).catch(() => null); if (n && n.text !== S.text) { S.text = n.text; $("#src").value = n.text; renderPreview(); } } }, 500);
+      refreshSoon(ev);
     };
-    es.onerror = () => { buddy.mood("sleep", 0); bubbleText.textContent = "Perdí la conexión con la app. Reintentando…"; bubble.classList.remove("quiet"); };
+    let lost = false;
+    es.onerror = () => { if (lost) return; lost = true; buddy.mood("sleep", 0); bubbleText.textContent = "Perdí la conexión con la app. Reintentando…"; bubble.classList.remove("quiet"); };
+    es.onopen = () => { if (!lost) return; lost = false; say("Conexión recuperada.", "wave"); refreshSoon({ kind: "reconnect" }); };
   }
   window.addEventListener("beforeunload", () => { if (S.dirty) save(); });
 
@@ -851,6 +870,11 @@
     },
     quickFocus() { $("#captureInput").focus(); },
     openNote,
+    /* the native shell calls this when the window goes to the tray / is minimised (true) and when it comes back */
+    sleep(on) {
+      if (window.Ascii) Ascii.sleep(on);
+      if (!on && staleWhileAsleep) { staleWhileAsleep = false; refreshSoon({ kind: "wake" }); }
+    },
   };
 
   /* drop .md / .txt files on the window: they become notes in the Inbox */

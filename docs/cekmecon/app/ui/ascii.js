@@ -14,30 +14,43 @@
   const root = document.documentElement;
   const ramp = () => RAMPS[root.dataset.ascii] || RAMPS.fine;
   const live = new Set();
-  let raf = 0, last = 0;
+  let raf = 0, asleep = false;
+  /* The loop only runs while something visible can move: it stops when the page is hidden, the native window is in
+     the tray (Ascii.sleep), motion is off or every view is off screen, and wakes on the matching event. */
+  const motion = () => root.dataset.motion || "full";
+  function wanted() {
+    if (asleep || document.hidden || motion() === "off") return false;
+    for (const v of live) if (v.visible) return true;
+    return false;
+  }
+  function wake() { if (!raf && wanted()) raf = requestAnimationFrame(loop); }
   function loop(now) {
-    raf = requestAnimationFrame(loop);
-    const motion = root.dataset.motion || "full";
-    if (document.hidden || motion === "off") return;
-    const step = motion === "calm" ? 66 : 33; // 30 fps, or 15 when calm
-    if (now - last < step) return;
-    last = now;
+    raf = 0;
+    if (!wanted()) return;
+    const calm = motion() === "calm" ? 2 : 1;
     for (const v of live) {
-      if (!v.visible || ++v.skip < v.every) continue;
-      v.skip = 0;
+      if (!v.visible) continue;
+      const fps = Math.max(1, (v.scene.fps ? v.scene.fps() : v.fps) || 30);
+      if (now - v.last < (1000 / fps) * calm * v.slow - 4) continue; // -4 ms: rAF ticks are not exact
+      v.last = now;
       const a = performance.now(); v.draw(now / 1000);
       v.cost = v.cost * .85 + (performance.now() - a) * .15;
-      v.every = v.cost > 14 ? 3 : v.cost > 8 ? 2 : 1; // keep the page smooth on slow machines
+      v.slow = v.cost > 14 ? 3 : v.cost > 8 ? 2 : 1; // keep the page smooth on slow machines
     }
+    raf = requestAnimationFrame(loop);
   }
-  const io = "IntersectionObserver" in window ? new IntersectionObserver(es => es.forEach(e => { const v = e.target._ascii; if (v) v.visible = e.isIntersecting; })) : null;
+  document.addEventListener("visibilitychange", wake);
+  if ("MutationObserver" in window) new MutationObserver(wake).observe(root, { attributes: true, attributeFilter: ["data-motion"] });
+  const io = "IntersectionObserver" in window ? new IntersectionObserver(es => { es.forEach(e => { const v = e.target._ascii; if (v) v.visible = e.isIntersecting; }); wake(); }) : null;
+  /* the native app calls this when its window is hidden or minimised; CSS animations pause too (html.asleep) */
+  function sleep(on) { asleep = !!on; root.classList.toggle("asleep", asleep); if (!asleep) wake(); }
 
   function mount(el, o = {}) {
     const pre = document.createElement("pre");
     pre.className = "ascii " + (o.className || "");
     pre.setAttribute("aria-hidden", "true");
     el.appendChild(pre);
-    const v = { pre, cols: o.cols || 40, rows: o.rows || 20, scene: o.scene, visible: true, t0: performance.now() / 1000, skip: 0, every: 1, cost: 0 };
+    const v = { pre, cols: o.cols || 40, rows: o.rows || 20, scene: o.scene, visible: true, t0: performance.now() / 1000, fps: o.fps || 30, last: 0, slow: 1, cost: 0, text: "" };
     v.buf = new Float32Array(v.cols * v.rows);
     v.gly = new Array(v.cols * v.rows); // per-cell glyph overrides (contours drawn by the scene)
     v.draw = t => {
@@ -57,7 +70,8 @@
         if (cc < 0 || cc >= cols) continue;
         out[r] = line.slice(0, cc) + text.slice(0, cols - cc) + line.slice(cc + text.length);
       }
-      pre.textContent = out.join("\n");
+      const s = out.join("\n");
+      if (s !== v.text) { v.text = s; pre.textContent = s; } // an unchanged frame costs no layout or paint
     };
     if (o.drag && v.scene.drag) {
       let px = null;
@@ -69,7 +83,7 @@
     io && io.observe(pre);
     live.add(v);
     v.draw(performance.now() / 1000);
-    if (!raf) raf = requestAnimationFrame(loop);
+    wake();
     return {
       el: pre, t0: v.t0, frame: () => v.draw(performance.now() / 1000),
       setScene(s) { v.scene = s; },
@@ -227,6 +241,8 @@
     };
     const scene = {
       state: S,
+      /* asleep he only breathes and drifts Zs, idle he bobs and blinks: neither needs 30 fps (a spin or a drag does) */
+      fps() { return S.drag || Math.abs(S.yawV) > .002 ? 30 : S.mood === "sleep" ? 8 : S.mood === "idle" ? 20 : 30; },
       mood(m, t) { S.mood = m; S.since = t ?? S.now ?? 0; if (m === "write" || m === "note" || m === "file") S.progress = m === "file" ? 1 : 0; },
       lookAt(x, y) { S.lookT = [clamp(x, -1, 1), clamp(y, -1, 1)]; },
       drag(dx) { S.yawV += dx * .004; S.drag = 2; },
@@ -314,15 +330,28 @@
   /* ---------- a field of drifting memory nodes and their links (2D), for backgrounds ---------- */
   function field(o = {}) {
     const N = o.nodes || 11, seed = [...Array(N)].map((_, i) => [Math.sin(i * 12.9898) * .5 + .5, Math.sin(i * 78.233) * .5 + .5, .3 + (i % 5) * .13, i * 1.7]);
+    let SC = null, CR = null;
     return {
       render(buf, cols, rows, t) {
         const pts = seed.map(([x, y, s, ph]) => [(x + Math.sin(t * s * .3 + ph) * .08) * cols, (y + Math.cos(t * s * .25 + ph) * .12) * rows]);
         const asp = .5;
-        for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
-          let v = 0;
-          for (let i = 0; i < N; i++) { const dx = c - pts[i][0], dy = (r - pts[i][1]) / asp; v += Math.exp(-(dx * dx + dy * dy) / 9); }
-          buf[r * cols + c] = Math.min(1, v * .9 + .06 * (Math.sin(c * .35 + t * 1.3) * Math.cos(r * .6 - t) + 1) * .5);
+        // faint wave: sin(col) * cos(row) is separable, so one sin per column and one cos per row instead of per cell
+        if (!SC || SC.length !== cols) SC = new Float32Array(cols);
+        if (!CR || CR.length !== rows) CR = new Float32Array(rows);
+        for (let c = 0; c < cols; c++) SC[c] = Math.sin(c * .35 + t * 1.3);
+        for (let r = 0; r < rows; r++) CR[r] = Math.cos(r * .6 - t);
+        for (let r = 0; r < rows; r++) { const cr = CR[r], o = r * cols; for (let c = 0; c < cols; c++) buf[o + c] = .03 * (SC[c] * cr + 1); }
+        // node glows: exp(-d²/9) is below 0.0005 past 8.3 cells, so only the box around each node is touched
+        for (let i = 0; i < N; i++) {
+          const px = pts[i][0], py = pts[i][1];
+          for (let r = Math.max(0, Math.floor(py - 4.2)); r <= Math.min(rows - 1, Math.ceil(py + 4.2)); r++) {
+            const dy = (r - py) / asp, dy2 = dy * dy, o = r * cols;
+            for (let c = Math.max(0, Math.floor(px - 8.3)); c <= Math.min(cols - 1, Math.ceil(px + 8.3)); c++) {
+              const dx = c - px; buf[o + c] += Math.exp(-(dx * dx + dy2) / 9) * .9;
+            }
+          }
         }
+        for (let k = 0; k < buf.length; k++) if (buf[k] > 1) buf[k] = 1;
         // links between close nodes, pulsing
         for (let i = 0; i < N; i++) for (let j = i + 1; j < N; j++) {
           const [ax, ay] = pts[i], [bx, by] = pts[j], dist = len2(ax - bx, (ay - by) / asp);
@@ -381,9 +410,11 @@
 
   /* ---------- the living background: memory nodes drift, the pointer glows, clicks send ripples ---------- */
   function ambient() {
-    const base = field({ nodes: 9 }), P = { x: -99, y: -99, rings: [] };
+    const base = field({ nodes: 9 }), P = { x: -99, y: -99, rings: [], moved: 0 };
     return {
-      pointer(cx, cy) { P.x = cx; P.y = cy; },
+      /* a background drifts slowly: 12 fps while the pointer or a ripple is live, 6 when idle, 3 when the window is not focused */
+      fps() { if (!document.hasFocus()) return 3; return P.rings.length || performance.now() - P.moved < 1500 ? 12 : 6; },
+      pointer(cx, cy) { P.x = cx; P.y = cy; P.moved = performance.now(); },
       ripple(cx, cy, t) { P.rings.push([cx, cy, t]); if (P.rings.length > 6) P.rings.shift(); },
       render(buf, cols, rows, t, gly) {
         base.render(buf, cols, rows, t, gly);
@@ -449,5 +480,5 @@
     })();
   }
 
-  window.Ascii = { mount, rollito, field, text, ambient, scramble, wipe, RAMPS };
+  window.Ascii = { mount, rollito, field, text, ambient, scramble, wipe, sleep, RAMPS };
 })();

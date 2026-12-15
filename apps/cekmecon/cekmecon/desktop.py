@@ -281,6 +281,7 @@ class Shell:
         self.pending_urls = [url] if url else []
         self.geom = dict(paths.config().get("window") or {})
         self.minimized = False
+        self.main_visible = not hidden
         self.quick_visible = False
         self.lock = threading.Lock()
         self._busy_until = 0.0
@@ -395,9 +396,9 @@ class Shell:
         ev.resized += self._on_resized
         ev.moved += self._on_moved
         ev.maximized += lambda: self.geom.update(max=True)
-        ev.minimized += lambda: setattr(self, "minimized", True)
+        ev.minimized += self._on_minimized
         ev.restored += self._on_restored
-        ev.shown += lambda: self._style_window(self.main)
+        ev.shown += self._on_shown
         ev.loaded += self._on_loaded
         icon = UI_DIR / ("icon.ico" if IS_WIN else "icon.png")
         storage = paths.state_dir() / "webview"  # keeps the page's localStorage (theme, last view) between runs
@@ -417,9 +418,31 @@ class Shell:
     def _on_restored(self):
         self.minimized = False
         self.geom.update(max=False)
+        self._page_sleep(False)
+
+    def _on_minimized(self):
+        self.minimized = True
+        self._page_sleep(True)
+
+    def _on_shown(self):
+        self.main_visible = True
+        self._style_window(self.main)
+        self._page_sleep(False)
+
+    def _page_sleep(self, on: bool) -> None:
+        """Out of sight (tray or minimised) the page stops every animation and repaint; it wakes when shown again.
+        A hidden WebView2 keeps running its requestAnimationFrame loop, which cost ~1.5 CPU cores in 1.3.0."""
+        if not self.loaded.is_set():
+            return
+        try:
+            self.main.evaluate_js(f"window.GeekMcON && GeekMcON.sleep && GeekMcON.sleep({'true' if on else 'false'})")
+        except Exception:
+            pass
 
     def _on_loaded(self):
         self.loaded.set()
+        if not self.main_visible:  # started hidden in the tray (--tray / start with the system): sleep from the first frame
+            self._page_sleep(True)
         with self.lock:
             urls, self.pending_urls = self.pending_urls, []
         for u in urls:
@@ -444,6 +467,8 @@ class Shell:
             threading.Thread(target=self.quick.destroy, daemon=True).start()
 
     def _close_to_tray(self):
+        self.main_visible = False
+        self._page_sleep(True)
         self.main.hide()
         if not self.setting("told_tray"):
             self._save("told_tray", True)
@@ -490,6 +515,8 @@ class Shell:
         self.main.show()
         if self.minimized:
             self.main.restore()
+        self.main_visible = True
+        self._page_sleep(False)   # pywebview's "shown" event fires only the first time, so wake the page here too
         self._front(self.main)
         if url:
             if self.loaded.is_set():

@@ -1,6 +1,18 @@
 # Changelog
 
 ## [Unreleased]
+### Changed
+- **GeekMcON 1.3.1 — much lighter on the system.** Measured on 1.3.0: the WebView2 window used ~1.6 CPU cores all the time, even hidden in the tray, because the ASCII engine ran a permanent 30 fps `requestAnimationFrame` loop.
+  - The animation loop now stops completely when nothing visible can move (window in the tray or minimised, page hidden, motion off, views off screen) and wakes on the matching event. The native shell tells the page (`GeekMcON.sleep`), CSS animations pause too, and SSE-driven reloads wait until the window is back.
+  - Each view has its own frame rate: the ASCII background 12 fps while the pointer moves, 6 at rest and 3 when the window is not focused; Rollito 30 when acting, 20 idle, 8 asleep. Unchanged frames skip the DOM write (no layout, no repaint of the glass blur behind the panels).
+  - The ASCII background computes ~98 % less per frame (only the cells near each node, separable wave term): 4.5 ms → 0.3 ms at 275×72 cells.
+  - Floating Rollito: `SetWindowPos` only when the position or stacking actually changes (it ran every 0.3 s), slower polling while Claude is closed, and his page sleeps while he is hidden.
+  - The every-4-second vault watcher walks the folder with `os.scandir` (prunes `.git`, `.obsidian`, `node_modules`… instead of walking into them; free `stat` on Windows) and only commits SQLite when something changed.
+  - The request spinner timer only runs while a request is in flight.
+- Site: the bamboo grove canvas draws at 30 fps (it ran at the screen's refresh rate) with a 1.5× pixel-ratio cap, the WebGL aurora at 20 fps, and both loops stop while the tab is hidden.
+### Fixed
+- After the live connection to the app dropped and came back, the window kept saying it had lost the connection; it now says it reconnected and refreshes.
+- Site: with reduced motion, resizing the window left the background blank.
 ### Added
 - **GeekMcON 1.3 — a real desktop app.** The window is GeekMcON's own (pywebview: WebView2 on Windows, WKWebView on macOS, GTK/Qt on Linux) instead of `msedge --app`: own title, icon and taskbar entry (AppUserModelID), remembered size/position, dark title bar; one instance (a second launch, the CLI or a `geekmcon://` link focuses it); tray icon (open, quick capture, today's note, pause Claude, start with the system, close-to-tray, quit) that shows when Claude is working; global `Ctrl+Alt+Space` quick-capture window; start with the system hidden in the tray (`--tray`); Claude's pairing requests bring the hidden window back; native-only Ajustes dialog; drop `.md`/`.txt` files to import them. Without a usable webview it falls back to the browser window and says so.
 - Windows build is one PyInstaller folder (no unpacking on every start; the CLI starts in ~0.35 s instead of ~0.7 s) with a "GeekMcON" version resource. The installer registers `geekmcon://`, offers start with Windows and installs WebView2 when missing. Releases publish `SHA256SUMS.txt` and `cekmecon update` verifies the download. Optional code signing in CI.

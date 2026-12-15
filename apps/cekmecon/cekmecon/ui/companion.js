@@ -104,6 +104,7 @@
   (function schedule() { setTimeout(() => { idleTick(); schedule(); }, 10000 + Math.random() * 15000); })();
   /* when the pointer is elsewhere he glances around, mostly toward the chat on his left */
   setInterval(() => {
+    if (document.documentElement.classList.contains("asleep")) return; // hidden with Claude: nothing to look at
     if (Math.random() < .3) gazeTo = [-.9 + Math.random() * 1.2, -.4 + Math.random() * .7];
     gaze = [gaze[0] + (gazeTo[0] - gaze[0]) * .25, gaze[1] + (gazeTo[1] - gaze[1]) * .25];
     if (Date.now() - lookT > 1500) rb.scene.lookAt(gaze[0], gaze[1]);
