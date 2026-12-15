@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import datetime as dt
 import hashlib
+import os
 import re
 import sqlite3
 import threading
@@ -148,9 +149,28 @@ class Vault:
         return p.resolve().relative_to(self.root).as_posix()
 
     def files(self):
-        for p in self.root.rglob("*.md"):
-            if not any(part in SKIP_DIRS for part in p.relative_to(self.root).parts):
-                yield p
+        for _rel, p, _m in self._scan():
+            yield p
+
+    def _scan(self):
+        """(rel posix path, Path, mtime) of every note. os.scandir prunes skipped folders instead of walking into
+        them, and on Windows its DirEntry.stat() comes free with the directory listing (no extra syscall per file)."""
+        stack = [(self.root, "")]
+        while stack:
+            folder, prefix = stack.pop()
+            try:
+                entries = list(os.scandir(folder))
+            except OSError:
+                continue
+            for e in entries:
+                try:
+                    if e.is_dir(follow_symlinks=False):
+                        if e.name not in SKIP_DIRS:
+                            stack.append((e.path, prefix + e.name + "/"))
+                    elif e.name.lower().endswith(".md") and e.is_file():
+                        yield prefix + e.name, Path(e.path), e.stat().st_mtime
+                except OSError:
+                    continue
 
     # ---------- index ----------
     def reindex(self) -> int:
@@ -158,17 +178,16 @@ class Vault:
         with self.lock:
             known = {r[0]: r[1] for r in self.db.execute("select path, mtime from notes")}
             seen, changed = set(), 0
-            for p in self.files():
-                r = self.rel(p)
+            for r, p, m in self._scan():
                 seen.add(r)
-                m = p.stat().st_mtime
                 if known.get(r) != m:
                     self._index_file(p, r, m)
                     changed += 1
             for gone in set(known) - seen:
                 self._drop(gone)
                 changed += 1
-            self.db.commit()
+            if changed:
+                self.db.commit()
             return changed
 
     def _drop(self, r: str) -> None:

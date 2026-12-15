@@ -184,23 +184,37 @@ class Companion:
         if on == self.visible or not self.window:
             return
         self.visible = on
+        if not on:
+            self._sleep(True)   # stop his animation before hiding: a hidden WebView2 may keep rendering
         try:
             self.window.show() if on else self.window.hide()
         except Exception:
             pass
-        if on and self.hwnd:
-            self.w.tool_window(self.hwnd)  # show() can re-add the taskbar button
+        if on:
+            if self.hwnd:
+                self.w.tool_window(self.hwnd)  # show() can re-add the taskbar button
+            self._sleep(False)
+
+    def _sleep(self, on: bool) -> None:
+        try:
+            self.window.evaluate_js(f"window.Ascii && Ascii.sleep({'true' if on else 'false'})")
+        except Exception:
+            pass
 
     def _follow(self) -> None:
         w, last_save = self.w, 0.0
-        while not self.stop.wait(TICK):
+        last_pos = None       # (x, y, after, topmost) we last applied: SetWindowPos only when it changes
+        idle = 0              # ticks with Claude gone: poll slower then (1.2 s instead of 0.3 s)
+        while not self.stop.wait(TICK if idle < 10 else TICK * 4):
             if not self.hwnd or self.shell.quitting:
                 continue
             claude = w.find_claude(skip=(self.hwnd,))
             if not claude or w.u.IsIconic(claude):
                 self._show(False)
-                self.placed = None
+                self.placed = last_pos = None
+                idle += 1
                 continue
+            idle = 0
             cl, ct, cr, cb = w.rect(claude)
             ml, mt, mr, mb = w.raw_rect(self.hwnd)
             cw, ch = mr - ml, mb - mt
@@ -213,14 +227,19 @@ class Companion:
             x = max(cl - cw // 2, min(x, cr - cw // 2))   # never wander far from Claude
             y = max(ct, min(y, cb - ch // 3))
             fg = w.u.GetForegroundWindow()
-            if fg in (claude, self.hwnd):
+            topmost = fg in (claude, self.hwnd)
+            if topmost:
                 after = -1                                  # HWND_TOPMOST while Claude is active
             else:
-                if self.visible:
-                    w.u.SetWindowPos(self.hwnd, -2, 0, 0, 0, 0, 0x1 | 0x2 | 0x10)  # drop TOPMOST
                 prev = w.u.GetWindow(claude, 3)             # GW_HWNDPREV: slot just above Claude
                 after = prev if prev and prev != self.hwnd else None
-            w.place(self.hwnd, x, y, after)
+            pos = (x, y, after, topmost)
+            if pos != last_pos or not self.visible:
+                # each SetWindowPos makes DWM recompose the desktop: only move or restack when something changed
+                if not topmost and self.visible and (last_pos is None or last_pos[3]):
+                    w.u.SetWindowPos(self.hwnd, -2, 0, 0, 0, 0, 0x1 | 0x2 | 0x10)  # drop TOPMOST once
+                w.place(self.hwnd, x, y, after)
+                last_pos = pos
             self.placed = (x, y)
             self._show(True)
             if last_save and time.time() - last_save > 1.5:

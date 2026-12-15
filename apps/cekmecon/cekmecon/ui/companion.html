@@ -19,7 +19,9 @@
   .bubble .tag{display:block;font-size:9.5px;letter-spacing:.08em;text-transform:lowercase;color:var(--accent,#3fd27a);margin-bottom:3px}
   .bubble .tag::before{content:"// "}
   .bubble .txt{display:block;max-height:84px;overflow:hidden;word-break:break-word}
-  .bubble .txt::after{content:"_";animation:blink 1s steps(1) infinite;color:var(--accent,#3fd27a)}
+  .bubble .txt::after{content:"_";color:var(--accent,#3fd27a)}
+  .bubble.on:not(.done) .txt::after{animation:blink 1s steps(1) infinite}
+  html.asleep *,html.asleep *::before,html.asleep *::after{animation-play-state:paused!important}
   .bubble.done .txt::after{content:""}
   .bubble ol{margin:0;padding:0;list-style:none;max-height:96px;overflow:hidden}
   .bubble li{display:flex;gap:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
