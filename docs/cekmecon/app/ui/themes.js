@@ -10,7 +10,7 @@
     { id: "niebla", name: "Niebla", hue: 215, tint: 16, light: "#4560a8", dark: "#8ea7ec" },
     { id: "noche", name: "Medianoche", hue: 245, tint: 34, light: "#5b46d6", dark: "#a593ff" },
     { id: "oceano", name: "Océano", hue: 192, tint: 40, light: "#0b7f96", dark: "#3fd0e6" },
-    { id: "duna", name: "Duna", hue: 32, tint: 44, light: "#a86a00", dark: "#f0b54a" },
+    { id: "duna", name: "Duna", hue: 32, tint: 44, light: "#9a6100", dark: "#f0b54a" },
     { id: "sakura", name: "Sakura", hue: 345, tint: 30, light: "#c43f6c", dark: "#ff8fb3" },
     { id: "lavanda", name: "Lavanda", hue: 275, tint: 26, light: "#7b4bc4", dark: "#c6a2ff" },
     { id: "brasa", name: "Brasa", hue: 12, tint: 22, light: "#d1401f", dark: "#ff7a52" },
@@ -56,6 +56,11 @@
   function rgb(hex) { const n = parseInt(hex.slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; }
   function lum(hex) { const c = rgb(hex).map(v => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }); return .2126 * c[0] + .7152 * c[1] + .0722 * c[2]; }
   function mix(a, b, t) { const x = rgb(a), y = rgb(b); return "#" + x.map((v, i) => Math.round(v + (y[i] - v) * t).toString(16).padStart(2, "0")).join(""); }
+  const contrast = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); };
+  function hex(h, s, l) { // hsl -> #rrggbb, so derived colours can be contrast-checked
+    s /= 100; l /= 100; const k = n => (n + h / 30) % 12, a = s * Math.min(l, 1 - l);
+    return "#" + [0, 8, 4].map(n => Math.round(255 * (l - a * Math.max(-1, Math.min(k(n) - 3, 9 - k(n), 1)))).toString(16).padStart(2, "0")).join("");
+  }
 
   let state = load();
   const isDark = s => s.mode === "dark" || (s.mode === "auto" && mq.matches);
@@ -65,17 +70,27 @@
     let accent = s.accent || (dark ? p.dark : p.light);
     if (s.accent && dark && lum(accent) < .06) accent = mix(accent, "#ffffff", .55);
     if (s.accent && !dark && lum(accent) > .7) accent = mix(accent, "#000000", .45);
-    const ink = lum(accent) > .45 ? "#0b0d0c" : "#ffffff";
+    /* text on an accent button: whichever of near-black / white reads better (a fixed luminance cut-off left
+       white on light pinks, oranges and lilacs at 2:1) */
+    const ink = contrast(accent, "#0b0d0c") >= contrast(accent, "#ffffff") ? "#0b0d0c" : "#ffffff";
+    const P = dark ? { panel: [t * .32, 9.5], ink: [Math.min(t * .4, 22), 91] } : { panel: [t * .4, 99.4], ink: [Math.min(t * .6, 30), 11] };
     const v = dark ? {
-      bg: hsl(h, t * .35, 6.5), panel: hsl(h, t * .32, 9.5), panel2: hsl(h, t * .3, 13.5), paper: hsl(h, t * .32, 8),
-      ink: hsl(h, Math.min(t * .4, 22), 91), muted: hsl(h, Math.min(t * .3, 14), 62), line: hsl(h, t * .28, 18),
+      bg: hsl(h, t * .35, 6.5), panel2: hsl(h, t * .3, 13.5), paper: hsl(h, t * .32, 8),
+      muted: hsl(h, Math.min(t * .3, 14), 62), line: hsl(h, t * .28, 18),
       shadow: "0 18px 50px rgba(0,0,0,.5)", scheme: "dark",
     } : {
-      bg: hsl(h, t * .5, 97), panel: hsl(h, t * .4, 99.4), panel2: hsl(h, t * .45, 94.5), paper: hsl(h, t * .5, 98.7),
-      ink: hsl(h, Math.min(t * .6, 30), 11), muted: hsl(h, Math.min(t * .35, 18), 41), line: hsl(h, t * .35, 88),
+      bg: hsl(h, t * .5, 97), panel2: hsl(h, t * .45, 94.5), paper: hsl(h, t * .5, 98.7),
+      muted: hsl(h, Math.min(t * .35, 18), 39), line: hsl(h, t * .35, 88),
       shadow: `0 14px 40px hsl(${h} 40% 20% / .12)`, scheme: "light",
     };
-    return { ...v, accent, accentInk: ink, hue: h, dark };
+    v.panel = hsl(h, P.panel[0], P.panel[1]); v.ink = hsl(h, P.ink[0], P.ink[1]);
+    /* soft = the selected-item background; accent2 = accent-coloured text, pulled toward the ink until it reads
+       (4.5:1) on that soft background, whatever accent the theme or the user picked */
+    const panelHex = hex(h, P.panel[0], P.panel[1]), inkHex = hex(h, P.ink[0], P.ink[1]);
+    const soft = mix(panelHex, accent, dark ? .2 : .13);
+    let m = dark ? .15 : .2, accent2 = mix(accent, inkHex, m);
+    while (m < .9 && Math.min(contrast(accent2, soft), contrast(accent2, panelHex)) < 4.5) accent2 = mix(accent, inkHex, m += .05);
+    return { ...v, accent, accentInk: ink, accent2, soft, hue: h, dark };
   }
 
   function apply(s = state) {
@@ -83,8 +98,7 @@
     st.setProperty("--bg", v.bg); st.setProperty("--panel", v.panel); st.setProperty("--panel2", v.panel2);
     st.setProperty("--paper", v.paper); st.setProperty("--ink", v.ink); st.setProperty("--muted", v.muted);
     st.setProperty("--line", v.line); st.setProperty("--accent", v.accent); st.setProperty("--accent-ink", v.accentInk);
-    st.setProperty("--soft", `color-mix(in srgb, ${v.accent} ${v.dark ? 20 : 13}%, ${v.panel})`);
-    st.setProperty("--accent2", `color-mix(in srgb, ${v.accent} ${v.dark ? 85 : 80}%, ${v.ink})`);
+    st.setProperty("--soft", v.soft); st.setProperty("--accent2", v.accent2);
     st.setProperty("--hl", `color-mix(in srgb, ${v.accent} 32%, transparent)`);
     st.setProperty("--shadow", v.shadow); st.setProperty("--hue", v.hue);
     st.setProperty("--r", s.radius + "px"); st.setProperty("--fs", s.size + "px"); st.setProperty("--read-w", s.width + "px");
@@ -97,21 +111,26 @@
     listeners.forEach(f => f(s, v));
   }
   const listeners = [];
+  /* The state changes at once (so the studio and anything reading GeekThemes.get() see it immediately); only the
+     painting may be animated. A change while a reveal is still running finishes that one and paints directly:
+     starting a second view transition used to drop clicks and leave the studio showing the previous choice. */
+  let vt = null;
   function set(patch, opts = {}) {
-    const next = sanitize({ ...state, ...patch });
-    const run = () => { state = next; try { localStorage.setItem(STORE, JSON.stringify(state)); } catch { } apply(); };
-    if (opts.reveal && document.startViewTransition && root.dataset.motion === "full") reveal(run, opts.reveal);
-    else run();
+    state = sanitize({ ...state, ...patch });
+    try { localStorage.setItem(STORE, JSON.stringify(state)); } catch { }
+    if (vt) { vt.skipTransition(); apply(); }
+    else if (opts.reveal && document.startViewTransition && root.dataset.motion === "full" && !document.hidden) reveal(opts.reveal);
+    else apply();
     return state;
   }
   /* circular reveal from the pointer, like ink spreading on paper */
-  function reveal(run, at) {
+  function reveal(at) {
     const x = at.x ?? innerWidth / 2, y = at.y ?? 0, r = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
     root.classList.add("vt");
-    const vt = document.startViewTransition(run);
-    vt.ready.then(() => root.animate({ clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${r}px at ${x}px ${y}px)`] },
+    const t = vt = document.startViewTransition(() => apply());
+    t.ready.then(() => root.animate({ clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${r}px at ${x}px ${y}px)`] },
       { duration: 620, easing: "cubic-bezier(.2,.8,.2,1)", pseudoElement: "::view-transition-new(root)" })).catch(() => { });
-    vt.finished.finally(() => root.classList.remove("vt"));
+    t.finished.catch(() => { }).finally(() => { if (vt === t) { vt = null; root.classList.remove("vt"); } });
   }
   mq.addEventListener?.("change", () => state.mode === "auto" && apply());
   rq.addEventListener?.("change", () => state.motion === "auto" && apply());
@@ -143,10 +162,22 @@
       <span class="sw-name">${esc(p.name)}</span></button>`;
   }
   const seg = (key, opts) => `<div class="st-seg" data-key="${key}">${opts.map(([v, l]) => `<button data-v="${v}" aria-pressed="${String(state[key]) === String(v)}">${l}</button>`).join("")}</div>`;
+  /* re-rendering replaces the buttons: remember which one had keyboard focus and give it back */
+  const KEYS = ["preset", "accent", "v", "act", "load", "del", "key"];
   function render() {
     if (!drawer) return;
+    const body = drawer.querySelector(".st-body"), a = document.activeElement;
+    let again = null;
+    if (a && body.contains(a) && a.tagName === "BUTTON") {
+      const k = KEYS.find(k => a.dataset[k] !== undefined), seg = a.closest(".st-seg")?.dataset.key;
+      if (k) again = (seg ? `.st-seg[data-key="${seg}"] ` : "") + `button[data-${k}="${CSS.escape(a.dataset[k])}"]`;
+    }
+    paint(body);
+    if (again) body.querySelector(again)?.focus({ preventScroll: true });
+  }
+  function paint(body) {
     const mine = saved();
-    drawer.querySelector(".st-body").innerHTML = `
+    body.innerHTML = `
       <section><h5>Tema</h5><div class="sw-grid">${PRESETS.map(swatch).join("")}</div></section>
       <section><h5>Modo</h5>${seg("mode", [["auto", "Auto"], ["light", "Claro"], ["dark", "Oscuro"]])}</section>
       <section><h5>Acento</h5><div class="ac-row"><button class="ac ac-auto" data-accent="" aria-pressed="${!state.accent}" title="El del tema">A</button>${ACCENTS.map(c => `<button class="ac" data-accent="${c}" style="--c:${c}" aria-pressed="${state.accent === c}" title="${c}"></button>`).join("")}
