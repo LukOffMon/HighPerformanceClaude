@@ -75,8 +75,11 @@ input,textarea{font:inherit;color:var(--ink)}
 .search-btn:hover{box-shadow:0 0 0 4px var(--soft)}
 .actions{display:flex;gap:6px;margin-left:auto;align-items:center}
 .side-btn{display:none}
-.net{width:8px;height:8px;border-radius:50%;background:var(--muted);flex:none;margin-left:4px}.net.on{background:var(--accent);box-shadow:0 0 0 3px var(--soft);animation:breathe 3.2s ease-in-out infinite}.net.off{background:var(--warn)}
-@keyframes breathe{50%{box-shadow:0 0 0 6px color-mix(in srgb,var(--accent) 10%,transparent)}}
+.net{width:8px;height:8px;border-radius:50%;background:var(--muted);flex:none;margin-left:4px}.net.on{background:var(--accent);box-shadow:0 0 0 3px var(--soft);position:relative}
+/* the halo breathes with opacity/transform only (compositor, no repaint); animating box-shadow repainted every frame forever */
+.net.on::after{content:"";position:absolute;inset:-6px;border-radius:50%;background:color-mix(in srgb,var(--accent) 14%,transparent);opacity:0;animation:breathe 3.2s ease-in-out infinite}
+html.blurred .net.on::after,html.blurred .ambient::before{animation-play-state:paused}.net.off{background:var(--warn)}
+@keyframes breathe{0%,100%{opacity:0;transform:scale(.55)}50%{opacity:1;transform:none}}
 
 /* ---------- layout: resizable, collapsible ---------- */
 .layout{display:grid;grid-template-columns:var(--left-w) minmax(0,1fr) var(--right-w);height:calc(100% - 56px);transition:grid-template-columns .32s var(--ease)}
@@ -379,7 +382,7 @@ html.quick .quick-hint{color:var(--muted);font-size:12.5px;user-select:none;curs
 .mono{font-family:var(--mono)}
 .glyph{font:600 10.5px var(--mono);font-style:normal;color:var(--accent2);opacity:.85;margin-right:7px;letter-spacing:.02em}
 .folder>summary .glyph{min-width:2.2ch}
-.ascii{margin:0;white-space:pre;font-family:var(--mono)}
+.ascii{margin:0;white-space:pre;font-family:var(--mono);contain:layout paint} /* a redrawn frame never re-lays out the page */
 .ambient .ascii.amb,.amb-probe{position:absolute;inset:0;font-size:12px;line-height:14px;color:var(--accent);opacity:.13;overflow:hidden}
 [data-scheme=dark] .ambient .ascii.amb{opacity:.17}
 .amb-probe{visibility:hidden;inset:auto;left:0;top:0;opacity:0}

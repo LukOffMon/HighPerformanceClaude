@@ -484,10 +484,21 @@
       if (G.nodes.length) layout();
     }
 
+    /* frame budget while someone is looking (focus or recent pointer/key input, see Ascii.attentive): 60 fps in the
+       full view or while dragged/hovered, 30 for the compact home preview. Away (another app for 30 s) 5 fps, and
+       nothing at all while the native window sleeps (html.asleep). It used to run at the display's refresh rate with
+       up to 5000 particles whether or not anyone looked: about one CPU core plus GPU, all the time. */
+    let lastDraw = 0;
+    const looking = () => (window.Ascii && Ascii.attentive ? Ascii.attentive() : document.hasFocus());
+    const budget = () => !looking() ? 5 : dragging || hover >= 0 || !opts.compact ? 60 : 30;
     function frame(t) {
       raf = 0;
-      if (!alive) return;
-      const dt = Math.min(64, t - (lastT || t)); lastT = t;
+      if (!alive || htmlRoot.classList.contains("asleep")) return;   // the class observer below restarts it
+      if (lastDraw && t - lastDraw < 1000 / budget() - 4) { raf = requestAnimationFrame(frame); return; }
+      lastDraw = t;
+      // the cap only guards against long pauses; it must allow a whole frame at the lowest budget (5 fps = 200 ms),
+      // or the spin and the morphs run in slow motion
+      const dt = Math.min(250, t - (lastT || t)); lastT = t;
       const f = st.form, d3 = D3.has(f);
       yawT = d3 ? yawT : 0;
       if (d3 && st.spin && !dragging) yawT += spinV * dt / 16;
@@ -669,6 +680,9 @@
     io.observe(root);
     const onVis = () => { visible = !document.hidden; if (visible) { lastT = 0; schedule(); } };
     document.addEventListener("visibilitychange", onVis);
+    const htmlRoot = document.documentElement;
+    const mo = new MutationObserver(() => { if (!htmlRoot.classList.contains("asleep")) { lastT = 0; schedule(); } });
+    mo.observe(htmlRoot, { attributes: true, attributeFilter: ["class"] });
 
     function setColor(c) { st.color = c; st.focus = null; forceCache = {}; regroup(); computeHL(); layout(); syncButtons(); if (opts.onChange) opts.onChange({ form: st.form, color: st.color }); }
 
@@ -680,7 +694,7 @@
       highlight(q) { st.q = (q || "").toLowerCase(); if (searchEl) searchEl.value = q || ""; computeHL(); return api; },
       get form() { return st.form; },
       get stats() { return { notes: G.nodes.length, links: G.edges.length, particles: P, groups: groups.length }; },
-      destroy() { alive = false; ro.disconnect(); io.disconnect(); document.removeEventListener("visibilitychange", onVis); if (raf) cancelAnimationFrame(raf); host.innerHTML = ""; },
+      destroy() { alive = false; ro.disconnect(); io.disconnect(); mo.disconnect(); document.removeEventListener("visibilitychange", onVis); if (raf) cancelAnimationFrame(raf); host.innerHTML = ""; },
     };
     api.setData(opts.data || { nodes: [], edges: [] });
     return api;

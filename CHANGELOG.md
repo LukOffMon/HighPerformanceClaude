@@ -2,9 +2,15 @@
 
 ## [Unreleased]
 ### Changed
+- **GeekMcON 1.3.2 — light and smooth.** Measuring 1.3.1 on an installed copy showed two more always-on costs; the first caps for them made the window lag, which 1.3.2 also fixes.
+  - The live Neuronas preview on the home screen (up to 5,000 particles) ran at the display's refresh rate whether or not anyone looked: now 30 fps (60 in the full view or while dragging/hovering), 5 after 30 s in another app, nothing while the window sleeps.
+  - The connection dot's "breathe" animated `box-shadow`, which repainted every frame forever (GPU process 0.39 → 0.08 cores); its halo now animates opacity/transform only and pauses, with the aurora, while you are in another app.
+  - "In another app" means no window focus and no pointer or key input for 30 s (`Ascii.attentive`): WebView2 reports no focus whenever keyboard focus is outside the page, which throttled the window you were looking at.
+  - Neuronas no longer runs in slow motion at low frame rates (its time step was capped at 64 ms).
+  - Rollito 30 fps when acting, 20 idle, 10 asleep; the ASCII logotype 20 after its reveal; the background 20 with the pointer, 8 at rest; nothing above 10 fps while you work elsewhere (except the floating Rollito). Every ASCII view has `contain: layout paint`, so a frame never re-lays out the page.
 - **GeekMcON 1.3.1 — much lighter on the system.** Measured on 1.3.0: the WebView2 window used ~1.6 CPU cores all the time, even hidden in the tray, because the ASCII engine ran a permanent 30 fps `requestAnimationFrame` loop.
   - The animation loop now stops completely when nothing visible can move (window in the tray or minimised, page hidden, motion off, views off screen) and wakes on the matching event. The native shell tells the page (`GeekMcON.sleep`), CSS animations pause too, and SSE-driven reloads wait until the window is back.
-  - Each view has its own frame rate: the ASCII background 12 fps while the pointer moves, 6 at rest and 3 when the window is not focused; Rollito 30 when acting, 20 idle, 8 asleep. Unchanged frames skip the DOM write (no layout, no repaint of the glass blur behind the panels).
+  - Each view has its own frame rate, and unchanged frames skip the DOM write (no layout, no repaint of the glass blur behind the panels).
   - The ASCII background computes ~98 % less per frame (only the cells near each node, separable wave term): 4.5 ms → 0.3 ms at 275×72 cells.
   - Floating Rollito: `SetWindowPos` only when the position or stacking actually changes (it ran every 0.3 s), slower polling while Claude is closed, and his page sleeps while he is hidden.
   - The every-4-second vault watcher walks the folder with `os.scandir` (prunes `.git`, `.obsidian`, `node_modules`… instead of walking into them; free `stat` on Windows) and only commits SQLite when something changed.

@@ -19,7 +19,7 @@
 <meta property="og:url" content="https://lukoffmon.github.io/HighPerformanceClaude/cekmecon/">
 <meta property="og:image" content="https://lukoffmon.github.io/HighPerformanceClaude/cekmecon/icon.png">
 <meta name="twitter:card" content="summary">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"GeekMcON","alternateName":"Toilet Bamboo Paper GeekMcON","applicationCategory":"DeveloperApplication","operatingSystem":"Windows 10, Windows 11, macOS, Linux, Web","softwareVersion":"1.3.1","inLanguage":"es","description":"App de escritorio que le da memoria a Claude Code: un cajón de notas Markdown por proyecto que Claude ordena solo, servidor MCP local y visualización Neuronas.","url":"https://lukoffmon.github.io/HighPerformanceClaude/cekmecon/","downloadUrl":"https://github.com/LukOffMon/HighPerformanceClaude/releases/latest","image":"https://lukoffmon.github.io/HighPerformanceClaude/cekmecon/icon.png","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"GeekMcON","alternateName":"Toilet Bamboo Paper GeekMcON","applicationCategory":"DeveloperApplication","operatingSystem":"Windows 10, Windows 11, macOS, Linux, Web","softwareVersion":"1.3.2","inLanguage":"es","description":"App de escritorio que le da memoria a Claude Code: un cajón de notas Markdown por proyecto que Claude ordena solo, servidor MCP local y visualización Neuronas.","url":"https://lukoffmon.github.io/HighPerformanceClaude/cekmecon/","downloadUrl":"https://github.com/LukOffMon/HighPerformanceClaude/releases/latest","image":"https://lukoffmon.github.io/HighPerformanceClaude/cekmecon/icon.png","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}</script>
 <script>
 /* Integraciones opcionales. Vacío = apagado: la página no carga nada de terceros y usa sus efectos propios.
    unicorn: ID de embed de Unicorn Studio (Export → Embed → "data-us-project"); fondo WebGL animado de toda la página.
@@ -504,7 +504,7 @@ body.deep .totop { opacity: 1; transform: none; pointer-events: auto; }
       <div class="num">Hoja 10 de 12 · qué hay de nuevo <span class="new-badge">1.3</span></div>
       <h2>GeekMcON 1.3: ahora es una app de verdad</h2>
       <div class="news">
-        <div data-i="🪶"><b>1.3.1 · Mucho más ligera.</b> Cuando la ventana está en la bandeja o minimizada ya no gasta CPU: las animaciones se duermen y despiertan al volver. Con la ventana abierta, el fondo ASCII cuesta ~98 % menos de cálculo y el Rollito flotante solo se mueve sobre Claude cuando hace falta.</div>
+        <div data-i="🪶"><b>1.3.2 · Ligera y fluida.</b> En la bandeja o minimizada ya no gasta CPU: las animaciones se duermen y despiertan al volver. Abierta, va fluida mientras la miras y baja el ritmo cuando llevas un rato en otra app: unas tres veces menos CPU que la 1.3.0.</div>
         <div data-i="🪟"><b>Ventana propia.</b> Ya no abre en el navegador: tiene su título, su icono en la barra de tareas, recuerda tamaño y posición y usa barra de título oscura. Una sola instancia: abrirla otra vez, usar la terminal o un enlace <code>geekmcon://</code> trae al frente la que ya está abierta.</div>
         <div data-i="🧺"><b>Vive en la bandeja.</b> Al cerrar la ventana se queda junto al reloj, con captura rápida, nota de hoy, pausar a Claude y arrancar con el sistema. El icono te avisa cuando Claude está trabajando, y si Claude pide permiso la ventana vuelve sola.</div>
         <div data-i="⌨️"><b>Captura desde cualquier app</b> con <code>Ctrl+Alt+Space</code>: se abre una mini ventana, escribes y vuelve a esconderse.</div>
@@ -596,13 +596,20 @@ body.deep .totop { opacity: 1; transform: none; pointer-events: auto; }
     return false;
   }
   function wake() { if (!raf && wanted()) raf = requestAnimationFrame(loop); }
+  /* "is someone looking?" In WebView2 document.hasFocus() is false whenever keyboard focus is outside the page
+     (just shown, title bar clicked…) even while you look at the window, so recent pointer or key input counts too. */
+  let lastInput = performance.now();
+  const seen = () => { lastInput = performance.now(); };
+  for (const ev of ["pointermove", "pointerdown", "keydown", "wheel", "focus"]) addEventListener(ev, seen, { passive: true, capture: true });
+  const attentive = () => document.hasFocus() || performance.now() - lastInput < 30000;
   function loop(now) {
     raf = 0;
     if (!wanted()) return;
-    const calm = motion() === "calm" ? 2 : 1;
+    const calm = motion() === "calm" ? 2 : 1, focused = attentive();
     for (const v of live) {
       if (!v.visible) continue;
-      const fps = Math.max(1, (v.scene.fps ? v.scene.fps() : v.fps) || 30);
+      let fps = Math.max(1, (v.scene.fps ? v.scene.fps() : v.fps) || 30);
+      if (!focused && !v.anyFocus) fps = Math.min(fps, 10); // you are in another app: keep it alive, not smooth
       if (now - v.last < (1000 / fps) * calm * v.slow - 4) continue; // -4 ms: rAF ticks are not exact
       v.last = now;
       const a = performance.now(); v.draw(now / 1000);
@@ -622,7 +629,7 @@ body.deep .totop { opacity: 1; transform: none; pointer-events: auto; }
     pre.className = "ascii " + (o.className || "");
     pre.setAttribute("aria-hidden", "true");
     el.appendChild(pre);
-    const v = { pre, cols: o.cols || 40, rows: o.rows || 20, scene: o.scene, visible: true, t0: performance.now() / 1000, fps: o.fps || 30, last: 0, slow: 1, cost: 0, text: "" };
+    const v = { pre, cols: o.cols || 40, rows: o.rows || 20, scene: o.scene, visible: true, t0: performance.now() / 1000, fps: o.fps || 30, anyFocus: !!o.anyFocus, last: 0, slow: 1, cost: 0, text: "" };
     v.buf = new Float32Array(v.cols * v.rows);
     v.gly = new Array(v.cols * v.rows); // per-cell glyph overrides (contours drawn by the scene)
     v.draw = t => {
@@ -813,8 +820,8 @@ body.deep .totop { opacity: 1; transform: none; pointer-events: auto; }
     };
     const scene = {
       state: S,
-      /* asleep he only breathes and drifts Zs, idle he bobs and blinks: neither needs 30 fps (a spin or a drag does) */
-      fps() { return S.drag || Math.abs(S.yawV) > .002 ? 30 : S.mood === "sleep" ? 8 : S.mood === "idle" ? 20 : 30; },
+      /* asleep he only breathes and drifts Zs, idle he bobs and blinks: 10 and 20 fps (a spin, a drag or a mood gets 30) */
+      fps() { return S.drag || Math.abs(S.yawV) > .002 ? 30 : S.mood === "sleep" ? 10 : S.mood === "idle" ? 20 : 30; },
       mood(m, t) { S.mood = m; S.since = t ?? S.now ?? 0; if (m === "write" || m === "note" || m === "file") S.progress = m === "file" ? 1 : 0; },
       lookAt(x, y) { S.lookT = [clamp(x, -1, 1), clamp(y, -1, 1)]; },
       drag(dx) { S.yawV += dx * .004; S.drag = 2; },
@@ -962,8 +969,11 @@ body.deep .totop { opacity: 1; transform: none; pointer-events: auto; }
       }
     }
     const seed = [];
+    let tNow = 0;
     return {
+      fps() { return tNow < 2 ? 30 : 20; }, // the reveal needs 30 fps; afterwards only the shine moves
       render(buf, cols, rows, t, gly) {
+        tNow = t;
         if (!mask || mc !== cols || mr !== rows) build(cols, rows);
         const reveal = o.reveal === false ? 9 : t / 1.1;
         for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
@@ -985,7 +995,7 @@ body.deep .totop { opacity: 1; transform: none; pointer-events: auto; }
     const base = field({ nodes: 9 }), P = { x: -99, y: -99, rings: [], moved: 0 };
     return {
       /* a background drifts slowly: 12 fps while the pointer or a ripple is live, 6 when idle, 3 when the window is not focused */
-      fps() { if (!document.hasFocus()) return 3; return P.rings.length || performance.now() - P.moved < 1500 ? 12 : 6; },
+      fps() { if (!attentive()) return 3; return P.rings.length || performance.now() - P.moved < 1500 ? 20 : 8; },
       pointer(cx, cy) { P.x = cx; P.y = cy; P.moved = performance.now(); },
       ripple(cx, cy, t) { P.rings.push([cx, cy, t]); if (P.rings.length > 6) P.rings.shift(); },
       render(buf, cols, rows, t, gly) {
@@ -1052,7 +1062,7 @@ body.deep .totop { opacity: 1; transform: none; pointer-events: auto; }
     })();
   }
 
-  window.Ascii = { mount, rollito, field, text, ambient, scramble, wipe, sleep, RAMPS };
+  window.Ascii = { mount, rollito, field, text, ambient, scramble, wipe, sleep, attentive, RAMPS };
 })();
 </script>
 <script>/* Rollito: GeekMcON's assistant, a roll of bamboo paper with a sprout, rendered live as lit 3D ASCII (ascii.js).
@@ -1063,7 +1073,7 @@ body.deep .totop { opacity: 1; transform: none; pointer-events: auto; }
   const CSS = `
 .rb{position:relative;display:inline-grid;place-items:center;user-select:none;-webkit-user-select:none;cursor:grab}
 .rb:active{cursor:grabbing}
-.rb .ascii{margin:0;font:var(--rb-fs,6px)/1 "Cascadia Mono","Cascadia Code",ui-monospace,Menlo,Consolas,monospace;letter-spacing:0;white-space:pre;color:var(--rb-ink,var(--accent,#3fd27a));
+.rb .ascii{margin:0;contain:layout paint;font:var(--rb-fs,6px)/1 "Cascadia Mono","Cascadia Code",ui-monospace,Menlo,Consolas,monospace;letter-spacing:0;white-space:pre;color:var(--rb-ink,var(--accent,#3fd27a));
   text-shadow:0 0 .6em color-mix(in srgb,var(--rb-ink,var(--accent,#3fd27a)) 45%,transparent)}`;
   const COLS = 64, ROWS = 36;
   const views = new Set();
@@ -1093,7 +1103,7 @@ body.deep .totop { opacity: 1; transform: none; pointer-events: auto; }
     const scene = Ascii.rollito();
     const big = size >= 170, cols = opts.cols || (big ? COLS : 46), rows = opts.rows || (big ? ROWS : 26);
     wrap.style.setProperty("--rb-fs", (size / rows).toFixed(2) + "px");
-    const view = Ascii.mount(wrap, { cols, rows, scene, drag: true });
+    const view = Ascii.mount(wrap, { cols, rows, scene, drag: true, anyFocus: !!opts.anyFocus });
     const v = { wrap, scene }; views.add(v);
     let timer = null, sleepTimer = null, cur = "idle";
     function mood(m, ms) {
@@ -1601,10 +1611,21 @@ body.deep .totop { opacity: 1; transform: none; pointer-events: auto; }
       if (G.nodes.length) layout();
     }
 
+    /* frame budget while someone is looking (focus or recent pointer/key input, see Ascii.attentive): 60 fps in the
+       full view or while dragged/hovered, 30 for the compact home preview. Away (another app for 30 s) 5 fps, and
+       nothing at all while the native window sleeps (html.asleep). It used to run at the display's refresh rate with
+       up to 5000 particles whether or not anyone looked: about one CPU core plus GPU, all the time. */
+    let lastDraw = 0;
+    const looking = () => (window.Ascii && Ascii.attentive ? Ascii.attentive() : document.hasFocus());
+    const budget = () => !looking() ? 5 : dragging || hover >= 0 || !opts.compact ? 60 : 30;
     function frame(t) {
       raf = 0;
-      if (!alive) return;
-      const dt = Math.min(64, t - (lastT || t)); lastT = t;
+      if (!alive || htmlRoot.classList.contains("asleep")) return;   // the class observer below restarts it
+      if (lastDraw && t - lastDraw < 1000 / budget() - 4) { raf = requestAnimationFrame(frame); return; }
+      lastDraw = t;
+      // the cap only guards against long pauses; it must allow a whole frame at the lowest budget (5 fps = 200 ms),
+      // or the spin and the morphs run in slow motion
+      const dt = Math.min(250, t - (lastT || t)); lastT = t;
       const f = st.form, d3 = D3.has(f);
       yawT = d3 ? yawT : 0;
       if (d3 && st.spin && !dragging) yawT += spinV * dt / 16;
@@ -1786,6 +1807,9 @@ body.deep .totop { opacity: 1; transform: none; pointer-events: auto; }
     io.observe(root);
     const onVis = () => { visible = !document.hidden; if (visible) { lastT = 0; schedule(); } };
     document.addEventListener("visibilitychange", onVis);
+    const htmlRoot = document.documentElement;
+    const mo = new MutationObserver(() => { if (!htmlRoot.classList.contains("asleep")) { lastT = 0; schedule(); } });
+    mo.observe(htmlRoot, { attributes: true, attributeFilter: ["class"] });
 
     function setColor(c) { st.color = c; st.focus = null; forceCache = {}; regroup(); computeHL(); layout(); syncButtons(); if (opts.onChange) opts.onChange({ form: st.form, color: st.color }); }
 
@@ -1797,7 +1821,7 @@ body.deep .totop { opacity: 1; transform: none; pointer-events: auto; }
       highlight(q) { st.q = (q || "").toLowerCase(); if (searchEl) searchEl.value = q || ""; computeHL(); return api; },
       get form() { return st.form; },
       get stats() { return { notes: G.nodes.length, links: G.edges.length, particles: P, groups: groups.length }; },
-      destroy() { alive = false; ro.disconnect(); io.disconnect(); document.removeEventListener("visibilitychange", onVis); if (raf) cancelAnimationFrame(raf); host.innerHTML = ""; },
+      destroy() { alive = false; ro.disconnect(); io.disconnect(); mo.disconnect(); document.removeEventListener("visibilitychange", onVis); if (raf) cancelAnimationFrame(raf); host.innerHTML = ""; },
     };
     api.setData(opts.data || { nodes: [], edges: [] });
     return api;
