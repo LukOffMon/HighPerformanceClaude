@@ -282,6 +282,8 @@ class Shell:
         self.geom = dict(paths.config().get("window") or {})
         self.minimized = False
         self.main_visible = not hidden
+        self.main_hwnd = 0          # cached window handle, for the foreground check
+        self.main_active = None     # last "window in front" state sent to the page
         self.quick_visible = False
         self.lock = threading.Lock()
         self._busy_until = 0.0
@@ -426,6 +428,7 @@ class Shell:
 
     def _on_shown(self):
         self.main_visible = True
+        self.main_hwnd = self.main_hwnd or self._hwnd(self.main)
         self._style_window(self.main)
         self._page_sleep(False)
 
@@ -441,6 +444,8 @@ class Shell:
 
     def _on_loaded(self):
         self.loaded.set()
+        self.main_active = None  # a (re)loaded page needs the foreground state again
+        self.main_hwnd = self.main_hwnd or self._hwnd(self.main)
         if not self.main_visible:  # started hidden in the tray (--tray / start with the system): sleep from the first frame
             self._page_sleep(True)
         with self.lock:
@@ -622,13 +627,30 @@ class Shell:
                       mood="sleep" if paused else "wave")
         self._update_tray_icon()
 
+    def _watch_foreground(self) -> None:
+        """Tell the page whether its window is the one in front (Windows knows; the page cannot tell reliably:
+        WebView2 reports no focus whenever keyboard focus is outside the page). In front it animates at full
+        quality, behind another app it slows down."""
+        if not IS_WIN or not self.loaded.is_set() or not self.main_hwnd:
+            return
+        gfw = ctypes.windll.user32.GetForegroundWindow
+        gfw.restype = ctypes.c_void_p  # the default c_int would truncate the handle on 64-bit
+        active = (gfw() or 0) == self.main_hwnd
+        if active != self.main_active:
+            self.main_active = active
+            try:
+                self.main.evaluate_js(f"window.GeekMcON && GeekMcON.active && GeekMcON.active({'true' if active else 'false'})")
+            except Exception:
+                pass
+
     def _watch_events(self) -> None:
         q: queue.Queue = queue.Queue()
         with self.app.lock:
             self.app.listeners.append(q)
         while not self.quitting:
+            self._watch_foreground()
             try:
-                ev = q.get(timeout=2)
+                ev = q.get(timeout=0.5)
             except queue.Empty:
                 if self._busy_until and time.time() > self._busy_until:
                     self._busy_until = 0.0

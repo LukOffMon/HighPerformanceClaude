@@ -24,12 +24,14 @@
     return false;
   }
   function wake() { if (!raf && wanted()) raf = requestAnimationFrame(loop); }
-  /* "is someone looking?" In WebView2 document.hasFocus() is false whenever keyboard focus is outside the page
-     (just shown, title bar clicked…) even while you look at the window, so recent pointer or key input counts too. */
-  let lastInput = performance.now();
+  /* "is someone looking?" The desktop app knows for sure whether its window is in front and says so (setActive).
+     Without it (web version) fall back to page focus or pointer/key input in the last 30 s: in WebView2
+     document.hasFocus() is false whenever keyboard focus is outside the page, even while you look at the window. */
+  let lastInput = performance.now(), nativeActive = null;
   const seen = () => { lastInput = performance.now(); };
   for (const ev of ["pointermove", "pointerdown", "keydown", "wheel", "focus"]) addEventListener(ev, seen, { passive: true, capture: true });
-  const attentive = () => document.hasFocus() || performance.now() - lastInput < 30000;
+  const attentive = () => nativeActive === true || document.hasFocus() || performance.now() - lastInput < 30000;
+  function setActive(on) { nativeActive = !!on; lastInput = on ? performance.now() : -1e9; wake(); } // gone behind another app: slow down now
   function loop(now) {
     raf = 0;
     if (!wanted()) return;
@@ -248,8 +250,8 @@
     };
     const scene = {
       state: S,
-      /* asleep he only breathes and drifts Zs, idle he bobs and blinks: 10 and 20 fps (a spin, a drag or a mood gets 30) */
-      fps() { return S.drag || Math.abs(S.yawV) > .002 ? 30 : S.mood === "sleep" ? 10 : S.mood === "idle" ? 20 : 30; },
+      /* asleep he only breathes and drifts Zs: 15 fps is enough; everything else 30 */
+      fps() { return S.mood === "sleep" && !S.drag ? 15 : 30; },
       mood(m, t) { S.mood = m; S.since = t ?? S.now ?? 0; if (m === "write" || m === "note" || m === "file") S.progress = m === "file" ? 1 : 0; },
       lookAt(x, y) { S.lookT = [clamp(x, -1, 1), clamp(y, -1, 1)]; },
       drag(dx) { S.yawV += dx * .004; S.drag = 2; },
@@ -397,11 +399,8 @@
       }
     }
     const seed = [];
-    let tNow = 0;
     return {
-      fps() { return tNow < 2 ? 30 : 20; }, // the reveal needs 30 fps; afterwards only the shine moves
       render(buf, cols, rows, t, gly) {
-        tNow = t;
         if (!mask || mc !== cols || mr !== rows) build(cols, rows);
         const reveal = o.reveal === false ? 9 : t / 1.1;
         for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
@@ -422,8 +421,7 @@
   function ambient() {
     const base = field({ nodes: 9 }), P = { x: -99, y: -99, rings: [], moved: 0 };
     return {
-      /* a background drifts slowly: 12 fps while the pointer or a ripple is live, 6 when idle, 3 when the window is not focused */
-      fps() { if (!attentive()) return 3; return P.rings.length || performance.now() - P.moved < 1500 ? 20 : 8; },
+      fps() { return attentive() ? 30 : 4; }, // in front: as smooth as ever (a frame costs 0.3 ms now); behind another app: barely moving
       pointer(cx, cy) { P.x = cx; P.y = cy; P.moved = performance.now(); },
       ripple(cx, cy, t) { P.rings.push([cx, cy, t]); if (P.rings.length > 6) P.rings.shift(); },
       render(buf, cols, rows, t, gly) {
@@ -490,5 +488,5 @@
     })();
   }
 
-  window.Ascii = { mount, rollito, field, text, ambient, scramble, wipe, sleep, attentive, RAMPS };
+  window.Ascii = { mount, rollito, field, text, ambient, scramble, wipe, sleep, attentive, setActive, RAMPS };
 })();
