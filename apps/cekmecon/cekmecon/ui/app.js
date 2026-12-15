@@ -876,6 +876,8 @@
     },
     quickFocus() { $("#captureInput").focus(); },
     openNote,
+    /* the native shell says whether its window is the one in front: full quality in front, slower behind */
+    active(on) { if (window.Ascii) Ascii.setActive(on); root.classList.toggle("blurred", !on); },
     /* the native shell calls this when the window goes to the tray / is minimised (true) and when it comes back */
     sleep(on) {
       if (window.Ascii) Ascii.sleep(on);

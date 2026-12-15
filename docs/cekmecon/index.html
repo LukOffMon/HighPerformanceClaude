@@ -19,7 +19,7 @@
 <meta property="og:url" content="https://lukoffmon.github.io/HighPerformanceClaude/cekmecon/">
 <meta property="og:image" content="https://lukoffmon.github.io/HighPerformanceClaude/cekmecon/icon.png">
 <meta name="twitter:card" content="summary">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"GeekMcON","alternateName":"Toilet Bamboo Paper GeekMcON","applicationCategory":"DeveloperApplication","operatingSystem":"Windows 10, Windows 11, macOS, Linux, Web","softwareVersion":"1.3.2","inLanguage":"es","description":"App de escritorio que le da memoria a Claude Code: un cajón de notas Markdown por proyecto que Claude ordena solo, servidor MCP local y visualización Neuronas.","url":"https://lukoffmon.github.io/HighPerformanceClaude/cekmecon/","downloadUrl":"https://github.com/LukOffMon/HighPerformanceClaude/releases/latest","image":"https://lukoffmon.github.io/HighPerformanceClaude/cekmecon/icon.png","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"GeekMcON","alternateName":"Toilet Bamboo Paper GeekMcON","applicationCategory":"DeveloperApplication","operatingSystem":"Windows 10, Windows 11, macOS, Linux, Web","softwareVersion":"1.3.3","inLanguage":"es","description":"App de escritorio que le da memoria a Claude Code: un cajón de notas Markdown por proyecto que Claude ordena solo, servidor MCP local y visualización Neuronas.","url":"https://lukoffmon.github.io/HighPerformanceClaude/cekmecon/","downloadUrl":"https://github.com/LukOffMon/HighPerformanceClaude/releases/latest","image":"https://lukoffmon.github.io/HighPerformanceClaude/cekmecon/icon.png","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}</script>
 <script>
 /* Integraciones opcionales. Vacío = apagado: la página no carga nada de terceros y usa sus efectos propios.
    unicorn: ID de embed de Unicorn Studio (Export → Embed → "data-us-project"); fondo WebGL animado de toda la página.
@@ -504,7 +504,7 @@ body.deep .totop { opacity: 1; transform: none; pointer-events: auto; }
       <div class="num">Hoja 10 de 12 · qué hay de nuevo <span class="new-badge">1.3</span></div>
       <h2>GeekMcON 1.3: ahora es una app de verdad</h2>
       <div class="news">
-        <div data-i="🪶"><b>1.3.2 · Ligera y fluida.</b> En la bandeja o minimizada ya no gasta CPU: las animaciones se duermen y despiertan al volver. Abierta, va fluida mientras la miras y baja el ritmo cuando llevas un rato en otra app: unas tres veces menos CPU que la 1.3.0.</div>
+        <div data-i="🪶"><b>1.3.3 · Ligera y fluida.</b> Con GeekMcON delante, todo se anima con la calidad de siempre. En cuanto pasas a otra app baja el ritmo (unas tres veces menos CPU que la 1.3.0), y en la bandeja o minimizada no gasta nada.</div>
         <div data-i="🪟"><b>Ventana propia.</b> Ya no abre en el navegador: tiene su título, su icono en la barra de tareas, recuerda tamaño y posición y usa barra de título oscura. Una sola instancia: abrirla otra vez, usar la terminal o un enlace <code>geekmcon://</code> trae al frente la que ya está abierta.</div>
         <div data-i="🧺"><b>Vive en la bandeja.</b> Al cerrar la ventana se queda junto al reloj, con captura rápida, nota de hoy, pausar a Claude y arrancar con el sistema. El icono te avisa cuando Claude está trabajando, y si Claude pide permiso la ventana vuelve sola.</div>
         <div data-i="⌨️"><b>Captura desde cualquier app</b> con <code>Ctrl+Alt+Space</code>: se abre una mini ventana, escribes y vuelve a esconderse.</div>
@@ -596,12 +596,14 @@ body.deep .totop { opacity: 1; transform: none; pointer-events: auto; }
     return false;
   }
   function wake() { if (!raf && wanted()) raf = requestAnimationFrame(loop); }
-  /* "is someone looking?" In WebView2 document.hasFocus() is false whenever keyboard focus is outside the page
-     (just shown, title bar clicked…) even while you look at the window, so recent pointer or key input counts too. */
-  let lastInput = performance.now();
+  /* "is someone looking?" The desktop app knows for sure whether its window is in front and says so (setActive).
+     Without it (web version) fall back to page focus or pointer/key input in the last 30 s: in WebView2
+     document.hasFocus() is false whenever keyboard focus is outside the page, even while you look at the window. */
+  let lastInput = performance.now(), nativeActive = null;
   const seen = () => { lastInput = performance.now(); };
   for (const ev of ["pointermove", "pointerdown", "keydown", "wheel", "focus"]) addEventListener(ev, seen, { passive: true, capture: true });
-  const attentive = () => document.hasFocus() || performance.now() - lastInput < 30000;
+  const attentive = () => nativeActive === true || document.hasFocus() || performance.now() - lastInput < 30000;
+  function setActive(on) { nativeActive = !!on; lastInput = on ? performance.now() : -1e9; wake(); } // gone behind another app: slow down now
   function loop(now) {
     raf = 0;
     if (!wanted()) return;
@@ -820,8 +822,8 @@ body.deep .totop { opacity: 1; transform: none; pointer-events: auto; }
     };
     const scene = {
       state: S,
-      /* asleep he only breathes and drifts Zs, idle he bobs and blinks: 10 and 20 fps (a spin, a drag or a mood gets 30) */
-      fps() { return S.drag || Math.abs(S.yawV) > .002 ? 30 : S.mood === "sleep" ? 10 : S.mood === "idle" ? 20 : 30; },
+      /* asleep he only breathes and drifts Zs: 15 fps is enough; everything else 30 */
+      fps() { return S.mood === "sleep" && !S.drag ? 15 : 30; },
       mood(m, t) { S.mood = m; S.since = t ?? S.now ?? 0; if (m === "write" || m === "note" || m === "file") S.progress = m === "file" ? 1 : 0; },
       lookAt(x, y) { S.lookT = [clamp(x, -1, 1), clamp(y, -1, 1)]; },
       drag(dx) { S.yawV += dx * .004; S.drag = 2; },
@@ -969,11 +971,8 @@ body.deep .totop { opacity: 1; transform: none; pointer-events: auto; }
       }
     }
     const seed = [];
-    let tNow = 0;
     return {
-      fps() { return tNow < 2 ? 30 : 20; }, // the reveal needs 30 fps; afterwards only the shine moves
       render(buf, cols, rows, t, gly) {
-        tNow = t;
         if (!mask || mc !== cols || mr !== rows) build(cols, rows);
         const reveal = o.reveal === false ? 9 : t / 1.1;
         for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
@@ -994,8 +993,7 @@ body.deep .totop { opacity: 1; transform: none; pointer-events: auto; }
   function ambient() {
     const base = field({ nodes: 9 }), P = { x: -99, y: -99, rings: [], moved: 0 };
     return {
-      /* a background drifts slowly: 12 fps while the pointer or a ripple is live, 6 when idle, 3 when the window is not focused */
-      fps() { if (!attentive()) return 3; return P.rings.length || performance.now() - P.moved < 1500 ? 20 : 8; },
+      fps() { return attentive() ? 30 : 4; }, // in front: as smooth as ever (a frame costs 0.3 ms now); behind another app: barely moving
       pointer(cx, cy) { P.x = cx; P.y = cy; P.moved = performance.now(); },
       ripple(cx, cy, t) { P.rings.push([cx, cy, t]); if (P.rings.length > 6) P.rings.shift(); },
       render(buf, cols, rows, t, gly) {
@@ -1062,7 +1060,7 @@ body.deep .totop { opacity: 1; transform: none; pointer-events: auto; }
     })();
   }
 
-  window.Ascii = { mount, rollito, field, text, ambient, scramble, wipe, sleep, attentive, RAMPS };
+  window.Ascii = { mount, rollito, field, text, ambient, scramble, wipe, sleep, attentive, setActive, RAMPS };
 })();
 </script>
 <script>/* Rollito: GeekMcON's assistant, a roll of bamboo paper with a sprout, rendered live as lit 3D ASCII (ascii.js).
@@ -1611,13 +1609,13 @@ body.deep .totop { opacity: 1; transform: none; pointer-events: auto; }
       if (G.nodes.length) layout();
     }
 
-    /* frame budget while someone is looking (focus or recent pointer/key input, see Ascii.attentive): 60 fps in the
-       full view or while dragged/hovered, 30 for the compact home preview. Away (another app for 30 s) 5 fps, and
+    /* frame budget: 60 fps while someone is looking (window in front, or focus/recent input; see Ascii.attentive).
+       Behind another app 5 fps, and
        nothing at all while the native window sleeps (html.asleep). It used to run at the display's refresh rate with
        up to 5000 particles whether or not anyone looked: about one CPU core plus GPU, all the time. */
     let lastDraw = 0;
     const looking = () => (window.Ascii && Ascii.attentive ? Ascii.attentive() : document.hasFocus());
-    const budget = () => !looking() ? 5 : dragging || hover >= 0 || !opts.compact ? 60 : 30;
+    const budget = () => looking() ? 60 : 5;
     function frame(t) {
       raf = 0;
       if (!alive || htmlRoot.classList.contains("asleep")) return;   // the class observer below restarts it
