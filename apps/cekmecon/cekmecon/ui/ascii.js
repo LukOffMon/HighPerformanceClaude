@@ -27,10 +27,11 @@
   function loop(now) {
     raf = 0;
     if (!wanted()) return;
-    const calm = motion() === "calm" ? 2 : 1;
+    const calm = motion() === "calm" ? 2 : 1, focused = document.hasFocus();
     for (const v of live) {
       if (!v.visible) continue;
-      const fps = Math.max(1, (v.scene.fps ? v.scene.fps() : v.fps) || 30);
+      let fps = Math.max(1, (v.scene.fps ? v.scene.fps() : v.fps) || 30);
+      if (!focused && !v.anyFocus) fps = Math.min(fps, 10); // you are in another app: keep it alive, not smooth
       if (now - v.last < (1000 / fps) * calm * v.slow - 4) continue; // -4 ms: rAF ticks are not exact
       v.last = now;
       const a = performance.now(); v.draw(now / 1000);
@@ -50,7 +51,7 @@
     pre.className = "ascii " + (o.className || "");
     pre.setAttribute("aria-hidden", "true");
     el.appendChild(pre);
-    const v = { pre, cols: o.cols || 40, rows: o.rows || 20, scene: o.scene, visible: true, t0: performance.now() / 1000, fps: o.fps || 30, last: 0, slow: 1, cost: 0, text: "" };
+    const v = { pre, cols: o.cols || 40, rows: o.rows || 20, scene: o.scene, visible: true, t0: performance.now() / 1000, fps: o.fps || 30, anyFocus: !!o.anyFocus, last: 0, slow: 1, cost: 0, text: "" };
     v.buf = new Float32Array(v.cols * v.rows);
     v.gly = new Array(v.cols * v.rows); // per-cell glyph overrides (contours drawn by the scene)
     v.draw = t => {
@@ -241,8 +242,8 @@
     };
     const scene = {
       state: S,
-      /* asleep he only breathes and drifts Zs, idle he bobs and blinks: neither needs 30 fps (a spin or a drag does) */
-      fps() { return S.drag || Math.abs(S.yawV) > .002 ? 30 : S.mood === "sleep" ? 8 : S.mood === "idle" ? 20 : 30; },
+      /* asleep he only breathes and drifts Zs, idle he bobs and blinks: 6 and 12 fps are enough (a spin, a drag or a mood gets 30) */
+      fps() { return S.drag || Math.abs(S.yawV) > .002 ? 30 : S.mood === "sleep" ? 6 : S.mood === "idle" ? 12 : 30; },
       mood(m, t) { S.mood = m; S.since = t ?? S.now ?? 0; if (m === "write" || m === "note" || m === "file") S.progress = m === "file" ? 1 : 0; },
       lookAt(x, y) { S.lookT = [clamp(x, -1, 1), clamp(y, -1, 1)]; },
       drag(dx) { S.yawV += dx * .004; S.drag = 2; },
@@ -390,8 +391,11 @@
       }
     }
     const seed = [];
+    let tNow = 0;
     return {
+      fps() { return tNow < 2 ? 30 : 12; }, // the reveal needs 30 fps; afterwards only the shine moves
       render(buf, cols, rows, t, gly) {
+        tNow = t;
         if (!mask || mc !== cols || mr !== rows) build(cols, rows);
         const reveal = o.reveal === false ? 9 : t / 1.1;
         for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {

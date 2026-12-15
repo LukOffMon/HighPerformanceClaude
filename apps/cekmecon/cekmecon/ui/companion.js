@@ -3,7 +3,7 @@
    writing a note, filing it, reading the memory pack, thinking, organising, asking for permission. */
 (function () {
   const $ = s => document.querySelector(s);
-  const rb = Rollito.mount($("#buddy"), { size: 168, sleepAfter: 0 });
+  const rb = Rollito.mount($("#buddy"), { size: 168, sleepAfter: 0, anyFocus: true }); // his window never takes focus
   const bubble = $("#bubble"), log = [];
   const DAY = new Date().toDateString();
   let muted = localStorage.getItem("cek.companion.mute") === "1";
