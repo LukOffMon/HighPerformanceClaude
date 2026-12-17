@@ -30,7 +30,7 @@ TOOLS = [
      "description": "Get the smallest useful memory for a task (profile, project brief, map, open tasks, recent decisions, lessons, matching notes), capped at a token budget.",
      "inputSchema": {"type": "object", "properties": {"project": {"type": "string"}, "query": {"type": "string"}, "budget": {"type": "integer"}}}},
     {"name": "cekmecon_search",
-     "description": "Ranked full-text search across all notes. Returns titles, paths and short snippets; read only the notes you need.",
+     "description": "Ranked full-text search across all notes. Returns titles, paths and the matching lines with line numbers (often the whole answer); read a note only if you need more around a line.",
      "inputSchema": {"type": "object", "properties": {"query": {"type": "string"}, "project": {"type": "string"}, "limit": {"type": "integer"}}, "required": ["query"]}},
     {"name": "cekmecon_read",
      "description": "Read one note by vault path or title, optionally a line range.",
@@ -145,11 +145,16 @@ def fmt(action: str, res: dict) -> str:
         return f"{res['text']}\n\n(memory: ~{res['tokens']}/{res['budget']} tokens from {len(res['sources'])} notes)"
     if action == "open_project":
         c = res["context"]
+        if res.get("skipped"):
+            return f"No project drawer: {res['skipped']}.\n\n{c['text']}\n\n(memory: ~{c['tokens']}/{c['budget']} tokens)"
         new = f"Created {len(res['created'])} notes. " if res["created"] else ""
         return f"Project drawer: {res['drawer']} ({res['project']}). {new}Use project=\"{res['project']}\" in other cekmecon tools.\n\n{c['text']}\n\n(memory: ~{c['tokens']}/{c['budget']} tokens)"
     if action == "search":
-        rs = res["results"]
-        return "\n".join(f"- {r['title']} — {r['path']}\n  {r['snippet']}" for r in rs) or "No matches."
+        def hit(r):
+            lines = r.get("lines") or []
+            body = "\n".join(f"  L{l['line']}: {l['text']}" for l in lines) if lines else f"  {r['snippet']}"
+            return f"- {r['title']} — {r['path']}\n{body}"
+        return "\n".join(hit(r) for r in res["results"]) or "No matches. Try fewer or different words."
     if action == "read":
         return f"# {res['path']}\n{res['text']}"
     if action in ("remember", "write"):

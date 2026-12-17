@@ -11,6 +11,7 @@ import os
 import re
 import sqlite3
 import threading
+import unicodedata
 from pathlib import Path
 
 from . import paths
@@ -50,6 +51,23 @@ This drawer is your memory and Claude's. Everything is plain Markdown, so it als
 
 Link notes with [[Note title]] and tag with #tags. Ctrl+K searches everything.
 """
+
+
+# Words that match almost every note and drown the real hits ("el", "de", "como" used to match "Electron",
+# "Definir", "comodín" as prefixes). Spanish and English, accent-free (queries are folded first).
+STOPWORDS = set("""
+a al algo ante antes asi aun cada como con contra cual cuando de del desde donde dos e el ella ellas ellos en entre
+era es esa ese eso esta este esto estos fue ha hay hace la las le les lo los mas me mi mis muy ni no nos o otra otro
+para pero poco por porque que quien se ser si sin sobre solo son su sus tambien te tiene todo tu tus un una unas uno
+unos y ya yo hacer hago puedo quiero tengo
+an and are as at be but by can do does for from has have how i if in into is it its me my not of on or our so than
+that the their them then there these they this to was we what when where which who why will with you your
+""".split())
+
+
+def fold(text: str) -> str:
+    """Lowercase without accents, so "Decisión" matches "decision" like the FTS index does."""
+    return "".join(c for c in unicodedata.normalize("NFKD", text.lower()) if not unicodedata.combining(c))
 
 
 def now() -> str:
@@ -269,33 +287,77 @@ class Vault:
             n["open"] = open_tasks.get(n["id"], 0)
         return {"nodes": nodes, "edges": [{"source": s, "target": t} for s, t in sorted(set(edges))]}
 
+    @staticmethod
+    def query_terms(q: str) -> list:
+        """Meaningful words of a query: no stopwords (es/en), no 1-letter tokens, no duplicates."""
+        out = []
+        for t in re.findall(r"[\w-]+", q or "", re.U):
+            k = fold(t)
+            if len(k) > 1 and k not in STOPWORDS and k not in out:
+                out.append(k)
+        return out
+
+    def _fts_rows(self, match: str, limit: int, project: str) -> list:
+        sql = ("select f.path, f.title, snippet(fts, 2, '«', '»', ' … ', 14), bm25(fts, 0, 8.0, 1.0, 4.0) as rank, n.project "
+               "from fts f join notes n on n.path=f.path where fts match ? ")
+        args = [match]
+        if project:
+            sql += "and (n.project=? or n.path not like 'Projects/%') "
+            args.append(project)
+        sql += "order by rank limit ?"
+        args.append(limit)
+        try:
+            return self.db.execute(sql, args).fetchall()
+        except sqlite3.OperationalError:
+            return []
+
+    def hit_lines(self, rel: str, terms: list, max_lines: int = 3) -> list:
+        """The lines of a note that best match the query (most distinct terms first), as {line, text}.
+        Append-only drawers (Decisions, Lessons, Log) are one note each, so the line is the real answer."""
+        if not terms:
+            return []
+        try:
+            lines = self.read(rel).splitlines()
+        except (OSError, ValueError):
+            return []
+        pats = [re.compile(rf"\b{re.escape(t)}" if len(t) >= 4 else rf"\b{re.escape(t)}\b") for t in terms]
+        m = FRONT.match("\n".join(lines))
+        first = m.group(0).count("\n") + 1 if m else 1  # skip front matter
+        scored = []
+        for i, line in enumerate(lines, 1):
+            s = line.strip()
+            if i < first or not s:
+                continue
+            f = fold(s)
+            score = sum(1 for p in pats if p.search(f))
+            if score:
+                scored.append((-score, -i, i, s))
+        scored.sort()
+        best = sorted(scored[:max_lines], key=lambda x: x[2])
+        return [{"line": i, "text": s[:300]} for _, _, i, s in best]
+
     def search(self, q: str, limit: int = 10, project: str = "") -> list:
+        """Ranked search. All meaningful terms must match first (AND); if that finds too little, notes matching any
+        term follow (OR). Short words match whole, longer ones also as prefixes ("instal" finds "instalador")."""
         q = (q or "").strip()
         if not q:
             return []
+        terms = self.query_terms(q)
         with self.lock:
             if self.fts:
-                terms = [t for t in re.findall(r"[\w-]+", q, re.U) if len(t) > 1]
                 if not terms:
                     return []
-                match = " OR ".join(f'"{t}"*' for t in terms)
-                sql = ("select f.path, f.title, snippet(fts, 2, '«', '»', ' … ', 14), bm25(fts, 0, 8.0, 1.0, 4.0) as rank, n.project "
-                       "from fts f join notes n on n.path=f.path where fts match ? ")
-                args = [match]
-                if project:
-                    sql += "and (n.project=? or n.path not like 'Projects/%') "
-                    args.append(project)
-                sql += "order by rank limit ?"
-                args.append(limit)
-                try:
-                    rows = self.db.execute(sql, args).fetchall()
-                except sqlite3.OperationalError:
-                    rows = []
+                parts = [f'"{t}"*' if len(t) >= 4 else f'"{t}"' for t in terms]
+                rows = self._fts_rows(" AND ".join(parts), limit, project)
+                if len(rows) < limit and len(parts) > 1:
+                    seen = {r[0] for r in rows}
+                    rows += [r for r in self._fts_rows(" OR ".join(parts), limit * 2, project) if r[0] not in seen][: limit - len(rows)]
             else:
                 like = f"%{q}%"
                 rows = [(p, t, (b or "")[:160], 0, "") for p, t, b in self.db.execute(
                     "select path, title, body from fts where body like ? or title like ? limit ?", (like, like, limit))]
-        return [{"path": r[0], "title": r[1], "snippet": " ".join((r[2] or "").split()), "project": r[4]} for r in rows]
+        return [{"path": r[0], "title": r[1], "snippet": " ".join((r[2] or "").split()), "project": r[4],
+                 "lines": self.hit_lines(r[0], terms)} for r in rows]
 
     def stats(self) -> dict:
         with self.lock:
