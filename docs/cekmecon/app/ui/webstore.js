@@ -14,6 +14,11 @@
   const stamp = () => { const d = new Date(), p = n => String(n).padStart(2, "0"); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`; };
   const today = () => stamp().slice(0, 10);
   const fold = s => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+  const STOPWORDS = new Set(("a al algo ante antes asi aun cada como con contra cual cuando de del desde donde dos e el ella ellas ellos en entre " +
+    "era es esa ese eso esta este esto estos fue ha hay hace la las le les lo los mas me mi mis muy ni no nos o otra otro para pero poco por porque " +
+    "que quien se ser si sin sobre solo son su sus tambien te tiene todo tu tus un una unas uno unos y ya yo hacer hago puedo quiero tengo " +
+    "an and are as at be but by can do does for from has have how i if in into is it its me my not of on or our so than that the their them then " +
+    "there these they this to was we what when where which who why will with you your").split(" "));
   const slug = t => (t || "Untitled").replace(/[\\/:*?"<>|#^[\]]+/g, " ").replace(/\s+/g, " ").trim().slice(0, 80) || "Untitled";
 
   /* ---------- storage ---------- */
@@ -104,21 +109,25 @@
     };
   }
   function search(q, limit) {
-    const terms = fold(q).match(/[\p{L}\p{N}_-]{2,}/gu) || [];
+    // same rules as store.py: no stopwords, and notes that contain every term rank first
+    const terms = [...new Set((fold(q).match(/[\p{L}\p{N}_-]{2,}/gu) || []).filter(w => !STOPWORDS.has(w)))];
     if (!terms.length) return [];
     const out = [];
     for (const [p, i] of info) {
       const t = fold(i.title), b = fold(i.body);
-      let score = 0, first = -1;
+      let score = 0, first = -1, matched = 0;
       for (const term of terms) {
         let c = 0, k = b.indexOf(term);
         if (k >= 0 && (first < 0 || k < first)) first = k;
         while (k >= 0 && c < 50) { c++; k = b.indexOf(term, k + term.length); }
-        if (t.includes(term)) score += 8;
-        if (i.tags.some(x => fold(x).includes(term))) score += 4;
+        const inTitle = t.includes(term), inTags = i.tags.some(x => fold(x).includes(term));
+        if (inTitle) score += 8;
+        if (inTags) score += 4;
         score += c ? 1 + Math.log(c) : 0;
+        if (c || inTitle || inTags) matched++;
       }
       if (!score) continue;
+      if (matched === terms.length && terms.length > 1) score += 20;
       let snip = "";
       if (first >= 0) {
         const s = Math.max(0, first - 50), raw = i.body.slice(s, s + 150).replace(/\s+/g, " ");

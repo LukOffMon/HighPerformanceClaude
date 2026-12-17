@@ -3,6 +3,7 @@ and token-budgeted context packs (the part that saves Claude from re-reading eve
 from __future__ import annotations
 
 import json
+import os
 import re
 import subprocess
 from pathlib import Path
@@ -43,6 +44,41 @@ def project_name(root: Path) -> str:
     return slug(root.name)
 
 
+def count_files(folder: Path, cap: int = 9999) -> int:
+    """Files under `folder`, without walking into .git, node_modules, .venv…: rglob used to walk a whole
+    virtualenv (tens of thousands of files) only to throw it away, which made open_project slow."""
+    n = 0
+    for _dir, dirs, files in os.walk(folder):
+        dirs[:] = [d for d in dirs if d not in SKIP_SCAN and not d.startswith(".")]
+        n += len(files)
+        if n >= cap:
+            return cap
+    return n
+
+
+def git_state(root: Path) -> dict:
+    """Branch, uncommitted changes and recent commits: the part of "where was I" that a hand-written brief forgets."""
+    def run(*args) -> str:
+        try:
+            r = subprocess.run(["git", "-C", str(root), *args], capture_output=True, text=True, timeout=3, encoding="utf-8", errors="replace")
+            return r.stdout.strip() if r.returncode == 0 else ""
+        except (OSError, subprocess.SubprocessError):
+            return ""
+    branch = run("rev-parse", "--abbrev-ref", "HEAD")
+    if not branch:
+        return {}
+    dirty = [l for l in run("status", "--porcelain").splitlines() if l.strip()]
+    return {"branch": branch, "dirty": len(dirty), "dirty_files": [l[3:] for l in dirty[:6]],
+            "recent": run("log", "-6", "--date=short", "--pretty=format:%ad %h %s").splitlines()}
+
+
+def is_scratch(root: Path) -> bool:
+    """Claude's per-session scratch workspaces (deleted with the session) must not get a permanent drawer:
+    they used to leave junk projects such as "scratch-2026-12-13-7a0c20"."""
+    p = str(root.resolve()).replace("\\", "/").lower()
+    return "/scratch-workspaces/" in p or bool(re.search(r"/scratch-\d{4}-\d{2}-\d{2}-[0-9a-f]+$", p))
+
+
 def scan_project(root: Path) -> dict:
     """Cheap, read-only look at a code folder: stack, commands, layout, README gist."""
     root = root.resolve()
@@ -62,16 +98,24 @@ def scan_project(root: Path) -> dict:
     if mk.exists():
         targets = re.findall(r"^([A-Za-z][\w-]*):", mk.read_text(encoding="utf-8", errors="replace"), re.M)
         info["commands"] += [f"make {t}" for t in targets[:10]]
+    pyp = root / "pyproject.toml"
+    if pyp.exists():  # [project.scripts] name = "module:func"
+        m = re.search(r"^\[project\.scripts\]\s*\n(.*?)(?=^\[|\Z)", pyp.read_text(encoding="utf-8", errors="replace"), re.M | re.S)
+        if m:
+            info["commands"] += [f"{k.strip()}  (pyproject script)" for k in re.findall(r"^([\w.-]+)\s*=", m.group(1), re.M)[:8]]
     try:
-        entries = sorted(p for p in root.iterdir() if p.name not in SKIP_SCAN and not p.name.startswith("."))
+        entries = sorted((p for p in root.iterdir() if p.name not in SKIP_SCAN and not p.name.startswith(".")), key=lambda p: p.name.lower())
     except OSError:
         entries = []
+    for p in entries:  # runnable scripts at the root are the project's de-facto commands
+        if p.is_file() and p.suffix.lower() in (".sh", ".ps1", ".bat", ".cmd") and len(info["commands"]) < 16:
+            info["commands"].append(("powershell -File " if p.suffix.lower() == ".ps1" else "./" if p.suffix == ".sh" else "") + p.name)
     for p in entries[:40]:
         if p.is_dir():
-            n = sum(1 for _ in p.rglob("*") if _.is_file() and not any(s in SKIP_SCAN for s in _.parts))
-            info["layout"].append(f"{p.name}/  ({min(n, 9999)} files)")
+            info["layout"].append(f"{p.name}/  ({count_files(p)} files)")
         else:
             info["layout"].append(p.name)
+    info["git"] = git_state(root)
     for name in ("README.md", "readme.md", "README"):
         r = root / name
         if r.exists():
@@ -105,14 +149,22 @@ class Organizer:
         root = Path(path).expanduser()
         if not root.is_dir():
             raise ValueError(f"not a folder: {path}")
+        if is_scratch(root):
+            self.emit("project", "Carpeta temporal: no le creo cajón", mood="idle")
+            return {"project": "", "drawer": "", "created": [], "scan": {}, "skipped": "scratch folder (deleted with the session): no drawer created; general memory only"}
         info = scan_project(root)
         d, created = self.ensure_project(info["name"])
         lines = [render_front({"project": info["name"], "kind": "map", "auto": "true", "updated": now()}).rstrip(),
                  f"# Map — {info['name']}", "", f"Folder: `{info['path']}`", "",
                  "Regenerated automatically each time Claude opens this project. Do not edit; write in README.md.", "",
                  "## Stack", *(f"- {s}" for s in info["stack"] or ["(not detected)"]), "",
-                 "## Commands", *(f"- `{c}`" for c in info["commands"] or ["(none found)"]), "",
-                 "## Layout", *(f"- {x}" for x in info["layout"])]
+                 "## Commands", *(f"- `{c}`" for c in info["commands"] or ["(none found)"])]
+        g = info.get("git") or {}
+        if g:
+            lines += ["", "## Git", f"- Branch `{g['branch']}`, {g['dirty']} uncommitted change(s)"
+                      + (": " + ", ".join(f"`{f}`" for f in g["dirty_files"]) if g["dirty_files"] else ""),
+                      *(f"- {c}" for c in g["recent"])]
+        lines += ["", "## Layout", *(f"- {x}" for x in info["layout"])]
         if info["readme"]:
             lines += ["", "## From the README", info["readme"]]
         self.v.write(f"{d}/Map.md", "\n".join(lines) + "\n")
@@ -236,18 +288,30 @@ class Organizer:
             except (OSError, ValueError):
                 return ""
 
-        add("Profile", "Profile.md", body("Profile.md"), 250)
+        def bullets(rel: str, n: int) -> str:
+            """Newest first, so a tight budget drops the oldest lines instead of the latest ones."""
+            return "\n".join(reversed([l for l in body(rel).splitlines() if l.startswith("- ")][-n:]))
+
+        # What matches the task goes in before the generic history, so it survives a tight budget: an old lesson
+        # about exactly this beats the 12 newest ones about something else.
+        hits = self.v.search(query, limit=6, project=slug(project) if project else "") if query else []
+        d = self.project_dir(project) if project else ""
+        add("Profile", "Profile.md", body("Profile.md"), 200)
         if project:
-            d = self.project_dir(project)
-            add("Project brief", f"{d}/README.md", body(f"{d}/README.md"), 350)
-            add("Map", f"{d}/Map.md", body(f"{d}/Map.md"), 300)
-            open_tasks = "\n".join(l for l in body(f"{d}/Tasks.md").splitlines() if l.startswith("- [ ]"))
-            add("Open tasks", f"{d}/Tasks.md", open_tasks, 200)
-            add("Recent decisions", f"{d}/Decisions.md", "\n".join([l for l in body(f"{d}/Decisions.md").splitlines() if l.startswith("- ")][-8:]), 200)
-            add("Lessons", f"{d}/Lessons.md", "\n".join([l for l in body(f"{d}/Lessons.md").splitlines() if l.startswith("- ")][-12:]), 250)
-        if query:
-            for hit in self.v.search(query, limit=5, project=slug(project) if project else ""):
-                if hit["path"] not in sources:
-                    add(f"Match: {hit['title']}", hit["path"], hit["snippet"], 120)
+            add("Project brief", f"{d}/README.md", body(f"{d}/README.md"), 300)
+            add("Map", f"{d}/Map.md", body(f"{d}/Map.md"), 320)
+        shown = set()
+        for hit in hits:
+            if hit["path"] in ("Profile.md", f"{d}/README.md", f"{d}/Map.md"):
+                continue  # already in the pack whole
+            lines = [l for l in hit.get("lines") or [] if l["text"] not in shown]
+            text = "\n".join(f"L{l['line']}: {l['text']}" for l in lines) or hit["snippet"]
+            shown.update(l["text"] for l in lines)
+            add(f"Match: {hit['title']}", hit["path"], text, 140)
+        if project:
+            open_tasks = "\n".join(l for l in body(f"{d}/Tasks.md").splitlines() if l.startswith("- [ ]") and l not in shown)
+            add("Open tasks", f"{d}/Tasks.md", open_tasks, 180)
+            add("Recent decisions (newest first)", f"{d}/Decisions.md", "\n".join(l for l in bullets(f"{d}/Decisions.md", 8).splitlines() if l not in shown), 200)
+            add("Lessons (newest first)", f"{d}/Lessons.md", "\n".join(l for l in bullets(f"{d}/Lessons.md", 12).splitlines() if l not in shown), 250)
         self.emit("context", f"Le pasé a Claude {used} tokens de memoria en vez de releer todo", mood="work")
         return {"text": "\n\n".join(parts) or "(memory is empty so far)", "tokens": used, "budget": budget, "sources": sources}

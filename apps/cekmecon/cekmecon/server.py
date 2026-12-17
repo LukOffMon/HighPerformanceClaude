@@ -153,6 +153,8 @@ class App:
             res = org.open_project(a.get("path", ""))
             res["context"] = org.context(res["project"], a.get("query", ""), int(a.get("budget") or 1500))
             return res
+        if action == "read" and not (a.get("path") or v.resolve_title(a.get("title", ""))):
+            raise ValueError(f"no note titled “{a.get('title', '')}”; use cekmecon_search to find its path")
         if action == "context":
             return org.context(a.get("project", ""), a.get("query", ""), int(a.get("budget") or 1500))
         if action == "search":

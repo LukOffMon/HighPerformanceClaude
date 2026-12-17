@@ -106,6 +106,55 @@ class VaultTests(unittest.TestCase):
         self.assertIn("Add checkout tests", ctx["text"])
         self.assertIn("bamboo paper", ctx["text"])
 
+    def test_search_quality_and_memory_pack(self):
+        v = Vault(Path(TMP) / "v3", Path(TMP) / "i3.sqlite")
+        org = Organizer(v)
+        for i in range(15):
+            org.remember("lesson", f"Lección de relleno número {i} sobre el menú y la carta", "shop")
+        org.remember("lesson", "El instalador de Windows necesita WebView2 en una PC limpia", "shop")
+        for i in range(15):
+            org.remember("lesson", f"Otra lección nueva {i} de la portada", "shop")
+        v.new_note("Electron notes", "Definir el comodín del panel", "Knowledge")
+        # stopwords ("el", "de", "como") no longer match everything as prefixes
+        self.assertEqual(v.search("el de como"), [])
+        self.assertFalse(any("Electron" in h["title"] for h in v.search("como se instala el instalador de windows")))
+        hits = v.search("instalador windows")
+        self.assertEqual(hits[0]["path"], "Projects/shop/Lessons.md")
+        self.assertIn("WebView2", hits[0]["lines"][0]["text"])  # the exact line, not just a 14-word snippet
+        self.assertGreater(hits[0]["lines"][0]["line"], 1)
+        self.assertTrue(v.search("portada inexistentepalabra"))  # no note has both: OR fallback still answers
+        # an old lesson that matches the task is in the pack even with 30 newer ones and a tight budget
+        ctx = org.context("shop", "instalador windows", budget=500)
+        self.assertIn("WebView2", ctx["text"])
+        self.assertLessEqual(ctx["tokens"], 560)
+        lessons = org.context("shop", "", budget=3000)["text"]
+        self.assertLess(lessons.index("nueva 14"), lessons.index("nueva 13"))  # newest first
+
+    def test_scratch_folders_get_no_drawer(self):
+        v = Vault(Path(TMP) / "v4", Path(TMP) / "i4.sqlite")
+        scratch = Path(TMP) / "scratch-workspaces" / "abc" / "scratch-2026-12-13-7a0c20"
+        scratch.mkdir(parents=True)
+        res = Organizer(v).open_project(str(scratch))
+        self.assertEqual(res["project"], "")
+        self.assertFalse((v.root / "Projects" / "scratch-2026-12-13-7a0c20").exists())
+
+    def test_map_has_git_and_scripts(self):
+        proj = Path(TMP) / "gitproj"
+        (proj / ".venv" / "lib").mkdir(parents=True)
+        for i in range(50):
+            (proj / ".venv" / "lib" / f"m{i}.py").write_text("x")
+        (proj / "app").mkdir()
+        (proj / "app" / "main.py").write_text("x")
+        (proj / "install.ps1").write_text("x")
+        (proj / "pyproject.toml").write_text('[project]\nname="x"\n\n[project.scripts]\nmytool = "x:main"\n')
+        subprocess.run(["git", "init", "-q", str(proj)], check=True)
+        subprocess.run(["git", "-C", str(proj), "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "--allow-empty", "-m", "first commit"], check=True)
+        info = scan_project(proj)
+        self.assertIn("app/  (1 files)", info["layout"])
+        self.assertTrue(any("mytool" in c for c in info["commands"]))
+        self.assertTrue(any("install.ps1" in c for c in info["commands"]))
+        self.assertTrue(any("first commit" in c for c in info["git"]["recent"]))
+
 
 class AppAndBridgeTests(unittest.TestCase):
     @classmethod
