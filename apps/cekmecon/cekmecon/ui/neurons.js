@@ -499,13 +499,16 @@
       // the cap only guards against long pauses; it must allow a whole frame at the lowest budget (5 fps = 200 ms),
       // or the spin and the morphs run in slow motion
       const dt = Math.min(250, t - (lastT || t)); lastT = t;
+      // every "move a bit towards the target" is per elapsed time, not per frame: the rates below were tuned at
+      // 60 fps, and at the 5 fps used behind another app they made shapes 12x slower (the brain stayed a small ball)
+      const fr = dt / (1000 / 60), lerp = a => 1 - Math.pow(1 - a, fr);
       const f = st.form, d3 = D3.has(f);
       yawT = d3 ? yawT : 0;
       if (d3 && st.spin && !dragging) yawT += spinV * dt / 16;
-      yaw += (yawT - yaw) * (reduce ? 1 : .08);
-      pitch += ((f === "galaxia" ? .95 : f === "cerebro" ? .12 : 0) + (d3 ? pitchT - .18 : 0) - pitch) * (reduce ? 1 : .08);
-      orbitAmt += ((f === "red" ? 1 : 0) - orbitAmt) * .06;
-      linkAmt += ((st.links && LINKED.has(f) ? 1 : 0) - linkAmt) * .08;
+      yaw += (yawT - yaw) * (reduce ? 1 : lerp(.08));
+      pitch += ((f === "galaxia" ? .95 : f === "cerebro" ? .12 : 0) + (d3 ? pitchT - .18 : 0) - pitch) * (reduce ? 1 : lerp(.08));
+      orbitAmt += ((f === "red" ? 1 : 0) - orbitAmt) * lerp(.06);
+      linkAmt += ((st.links && LINKED.has(f) ? 1 : 0) - linkAmt) * lerp(.08);
       morphT = Math.min(1, morphT + dt / 1400);
 
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -516,7 +519,7 @@
       const ease = reduce ? 1 : .075, time = t / 1000;
       for (let p = 0; p < P; p++) {
         const k = clamp((morphT - delay[p]) / (1 - .35), 0, 1);
-        if (k > 0 || reduce) { const e = reduce ? 1 : ease * (.4 + k); cx[p] += (tx[p] - cx[p]) * e; cy[p] += (ty[p] - cy[p]) * e; cz[p] += (tz[p] - cz[p]) * e; }
+        if (k > 0 || reduce) { const e = reduce ? 1 : lerp(ease * (.4 + k)); cx[p] += (tx[p] - cx[p]) * e; cy[p] += (ty[p] - cy[p]) * e; cz[p] += (tz[p] - cz[p]) * e; }
         let x = cx[p], y = cy[p], z = cz[p];
         if (orbitAmt > .01 && orb[p]) { const a = s2[p] * TAU + time * (.4 + s1[p] * .9) * (s3[p] > .5 ? 1 : -1); x += Math.cos(a) * orb[p] * orbitAmt; y += Math.sin(a) * orb[p] * orbitAmt; }
         const x1 = x * cyw + z * syw, z1 = -x * syw + z * cyw;
