@@ -10,6 +10,7 @@ When the user says **Iceberg** (or "modo iceberg"), also apply `skills/iceberg/S
 - `apps/cekmecon/` — Toilet Bamboo Paper GeekMcON desktop app (stdlib Python: vault + FTS index, organizer, localhost UI with the Rollito assistant, MCP bridge with one-time pairing, installers). `skills/cekmecon/SKILL.md` must equal `apps/cekmecon/cekmecon/skill/SKILL.md`. Tests: `python3 -m unittest discover -s apps/cekmecon/tests`
 - `site/cekmecon.html` — source of the GeekMcON site (`docs/cekmecon/`); `/*@include path*/` inlines files at build time
 - `skills/iceberg/` — Iceberg mode (adaptive descent + self-brief), triggered by the word "Iceberg"; `scripts/vault.py` (Obsidian memory), `scripts/toolbelt.py` (tools + permissions)
+- `skills/cosmos/` — Cosmos: routes a job to third-party skills and plugins; `scripts/catalog.json` is the only list of tools (reviewed commits, install steps, warnings), `scripts/cosmos.py` installs and switches them, one guide per floor in `references/`. Root wrappers: `install-cosmos.sh`, `install-cosmos.ps1`. Tests: `python3 -m unittest discover -s tools/tests`
 - `site/iceberg.html` — source of the Iceberg explainer page (published as a claude.ai Artifact)
 - `skills/high-performance/` — the skill (SKILL.md is always loaded; `references/` load on demand; `scripts/` are stdlib-only Python)
 - `agents/` — `hpc-scout`, `hpc-critic`
