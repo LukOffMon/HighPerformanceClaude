@@ -1,0 +1,354 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>html,body{margin:0}:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}</style>
+<title>Cosmos · 33 herramientas para Claude y una palabra para usarlas</title>
+<meta name="description" content="Cosmos es una skill gratuita para Claude Code. Le dices qué quieres y elige la herramienta entre 33 skills, plugins y programas de vídeo, diseño, marketing, tokens, código e investigación.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%23f7b21a'/%3E%3Ccircle cx='32' cy='32' r='25' fill='%231c1136'/%3E%3Cpath d='M18 38 30 24 46 32' fill='none' stroke='%23f7b21a' stroke-width='2.5'/%3E%3Ccircle cx='18' cy='38' r='4' fill='%23f7b21a'/%3E%3Ccircle cx='30' cy='24' r='6' fill='%23fff'/%3E%3Ccircle cx='46' cy='32' r='4' fill='%23f7b21a'/%3E%3C/svg%3E">
+<link rel="canonical" href="https://lukoffmon.github.io/HighPerformanceClaude/cosmos/">
+<meta name="theme-color" content="#f7b21a">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="es_ES">
+<meta property="og:title" content="Cosmos · 33 herramientas para Claude y una palabra para usarlas">
+<meta property="og:description" content="Dile a Claude qué quieres. Cosmos elige la herramienta, lee su guía y la usa. Gratis y de código abierto.">
+<meta property="og:url" content="https://lukoffmon.github.io/HighPerformanceClaude/cosmos/">
+<meta property="og:image" content="https://lukoffmon.github.io/HighPerformanceClaude/cosmos/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anybody:wdth,wght@50..150,100..900&family=Schibsted+Grotesk:wght@400;500;700&display=swap">
+<style>
+/* A planisphere: an ink disc on a marigold page. Six constellations are the six floors, each star is a tool. The disc turns to the floor you pick; the wordmark flips color where it crosses the disc. */
+@property --turn { syntax: "<angle>"; inherits: true; initial-value: 0deg; }
+:root {
+  --sun: #f7b21a; --sun-deep: #e39a00; --ink: #1c1136; --ink-2: #2c1d50; --soft: #4a2f1c; --star: #ffd98a; --white: #fffaf0;
+  --display: "Anybody", "Arial Black", sans-serif; --text: "Schibsted Grotesk", "Segoe UI", sans-serif;
+  --mono: ui-monospace, "Cascadia Code", Consolas, Menlo, monospace;
+  --pad: clamp(20px, 4vw, 64px); color-scheme: light;
+}
+*, *::before, *::after { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 24px; scrollbar-color: var(--ink) var(--sun); }
+body { background: var(--sun); color: var(--ink); font: 400 1.0625rem/1.55 var(--text); overflow-x: hidden; -webkit-font-smoothing: antialiased; }
+::selection { background: var(--ink); color: var(--sun); }
+a { color: inherit; text-underline-offset: .2em; text-decoration-thickness: 1px; }
+a:hover { text-decoration-thickness: 3px; }
+:focus-visible { outline: 3px solid currentColor; outline-offset: 3px; }
+h1, h2, h3, p, ul, ol { margin: 0; padding: 0; }
+ul, ol { list-style: none; }
+h2, h3 { font-family: var(--display); font-stretch: 130%; font-weight: 850; line-height: 1; letter-spacing: -.02em; text-wrap: balance; }
+h2 { font-size: clamp(2rem, 4.6vw, 4rem); }
+.skip { position: absolute; left: var(--pad); top: -80px; z-index: 9; background: var(--ink); color: var(--sun); padding: 12px 16px; }
+.skip:focus { top: 12px; }
+
+.hero { --d: min(61vw, 900px); --cx: calc(100% - var(--d) * .46); --cy: calc(var(--d) * .5 + 84px); position: relative; min-height: max(calc(var(--d) + 120px), 720px); overflow: hidden; }
+.top { position: relative; z-index: 4; display: flex; align-items: center; justify-content: space-between; gap: 24px; padding: 20px var(--pad); font-weight: 500; }
+.top nav { display: flex; gap: clamp(16px, 2.4vw, 36px); }
+.top a { text-decoration: none; padding: 6px 0; }
+.top a:hover { text-decoration: underline; text-decoration-thickness: 2px; }
+.word { position: absolute; left: calc(var(--pad) - .05em); top: 74px; margin: 0; font: 900 13.9vw/.8 var(--display); font-stretch: 150%; letter-spacing: -.035em; white-space: nowrap; pointer-events: none; }
+.word.flip { position: absolute; inset: 0; left: 0; top: 0; z-index: 3; color: var(--sun); clip-path: circle(calc(var(--d) / 2) at var(--cx) var(--cy)); }
+.word.flip span { position: absolute; left: calc(var(--pad) - .05em); top: 74px; }
+.disc { position: absolute; z-index: 2; width: var(--d); height: var(--d); left: calc(var(--cx) - var(--d) / 2); top: calc(var(--cy) - var(--d) / 2); }
+.disc svg { width: 100%; height: 100%; display: block; overflow: visible; }
+.sky { transition: --turn 1.5s cubic-bezier(.16, 1, .3, 1); transform: rotate(var(--turn)); }
+.rim { font: 700 21px var(--text); fill: var(--star); }
+.dust { fill: var(--star); opacity: .4; }
+.lines { fill: none; stroke: var(--star); stroke-width: 1.4; opacity: .4; transition: opacity .6s, stroke-width .6s; }
+.star { cursor: pointer; }
+.star .dot { fill: var(--star); transition: fill .4s; }
+.star:hover .dot { fill: var(--white); }
+.star text { font: 500 17px var(--text); fill: var(--star); stroke: var(--ink); stroke-width: 7px; paint-order: stroke; stroke-linejoin: round; opacity: 0; transition: opacity .3s; pointer-events: none; }
+.star .up { transform: rotate(calc(var(--turn) * -1)); }
+.con.on .lines { opacity: .95; stroke-width: 2; }
+.con.on .star text { opacity: 1; transition: opacity .6s .55s; }
+.star.pick .dot { fill: var(--white); }
+.star.pick text { fill: var(--white); font-weight: 700; font-size: 20px; }
+.star .ring { fill: none; stroke: var(--white); stroke-width: 2; opacity: 0; }
+.star.pick .ring { opacity: 1; }
+
+.pitch { position: relative; z-index: 4; width: min(33vw, 480px); margin: calc(13.9vw * .74 + 42px) 0 56px var(--pad); }
+.lead { font-size: clamp(1.35rem, 1.95vw, 1.85rem); line-height: 1.22; font-weight: 700; letter-spacing: -.015em; text-wrap: balance; }
+.floors { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 28px; }
+.floors button { font: 500 1rem/1 var(--text); color: var(--ink); background: none; border: 1.5px solid var(--ink); padding: 12px 14px; cursor: pointer; border-radius: 0; }
+.floors button:hover { background: var(--sun-deep); }
+.floors button[aria-pressed=true] { background: var(--ink); color: var(--sun); }
+.answer { margin-top: 20px; min-height: 9.6em; }
+.answer q { quotes: "«" "»"; font-weight: 500; }
+.answer strong { display: block; font: 850 1.5rem/1.1 var(--display); font-stretch: 120%; letter-spacing: -.01em; margin: 14px 0 4px; }
+.cta { display: inline-block; margin-top: 16px; background: var(--ink); color: var(--sun); font-weight: 700; padding: 16px 24px; text-decoration: none; }
+.cta:hover { background: var(--ink-2); color: var(--white); }
+
+.wrap { padding: clamp(72px, 10vw, 150px) var(--pad); }
+.intro { max-width: 40rem; margin-top: 20px; font-size: 1.1875rem; }
+.floor { display: grid; grid-template-columns: minmax(220px, 3fr) 9fr; gap: 24px clamp(24px, 5vw, 88px); border-top: 2px solid var(--ink); padding: 28px 0 64px; }
+.floor:first-of-type { margin-top: 64px; }
+.floor h3 { font-size: clamp(1.5rem, 2.2vw, 2.1rem); }
+.floor-head p { margin-top: 12px; max-width: 26ch; }
+.floor-head svg { width: 148px; height: 148px; margin-top: 24px; display: block; }
+.floor ul { display: grid; grid-template-columns: 1fr 1fr; gap: 0 clamp(24px, 4vw, 64px); align-content: start; }
+.floor li { padding: 14px 0 18px; border-bottom: 1px solid rgb(28 17 54 / .35); }
+.floor li b { display: block; font-size: 1.1875rem; line-height: 1.3; }
+.floor li span { color: var(--soft); display: block; }
+
+.night { background: var(--ink); color: var(--star); }
+.how { display: grid; grid-template-columns: 1fr 1fr; gap: 48px clamp(32px, 7vw, 120px); }
+.how h2, .get h2 { color: var(--sun); }
+.how ol { counter-reset: s; display: grid; gap: 28px; }
+.how ol li { font-size: clamp(1.25rem, 1.8vw, 1.6rem); line-height: 1.3; font-weight: 500; }
+.how ol b { color: var(--white); font-weight: 700; }
+.keeps { grid-column: 1 / -1; columns: 2; column-gap: clamp(32px, 7vw, 120px); margin-top: 32px; border-top: 1px solid rgb(255 217 138 / .4); padding-top: 32px; }
+.keeps li { break-inside: avoid; margin-bottom: 20px; max-width: 58ch; }
+.keeps b { color: var(--white); }
+
+.get { background: var(--ink-2); }
+.steps { display: grid; grid-template-columns: 1fr 1fr; gap: 40px clamp(32px, 7vw, 120px); margin-top: 48px; }
+.steps > div { min-width: 0; }
+.steps h3 { font-size: 1.375rem; color: var(--white); font-stretch: 115%; }
+.steps p { margin: 10px 0 18px; max-width: 58ch; }
+.cmd { display: flex; align-items: stretch; background: var(--ink); margin-top: 8px; }
+.cmd code { flex: 1; min-width: 0; overflow-x: auto; white-space: pre; padding: 15px 16px; font: 400 .9375rem/1.5 var(--mono); color: var(--white); }
+.cmd button { font: 700 .9375rem/1 var(--text); min-width: 84px; border: 0; background: var(--sun); color: var(--ink); cursor: pointer; }
+.cmd button:hover { background: var(--white); }
+.cmd button:focus-visible { outline-color: var(--white); }
+.note { margin-top: 48px; max-width: 68ch; }
+
+footer { padding: 56px var(--pad) 64px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 24px 64px; }
+footer p { max-width: 58ch; }
+footer nav { display: flex; flex-wrap: wrap; gap: 8px 28px; font-weight: 500; }
+
+@media (max-width: 860px) {
+  .hero { --d: min(118vw, 760px); --cx: 62%; --cy: calc(var(--d) * .5 + 104px); min-height: 0; padding-top: 0; }
+  .word { font-size: 13.6vw; top: 82px; }
+  .word.flip span { top: 82px; }
+  .top nav a:not(:last-child) { display: none; }
+  .pitch { width: auto; margin: calc(var(--d) + 62px) var(--pad) 24px; }
+  h2 { font-size: clamp(1.45rem, 7.2vw, 3rem); font-stretch: 115%; }
+  .answer { min-height: 8.6em; }
+  .star text { display: none; }
+  .star.pick text { display: block; font-size: 38px; }
+  .rim { font-size: 28px; }
+  .floor, .floor ul, .how, .steps { grid-template-columns: minmax(0, 1fr); }
+  .floor-head { display: grid; grid-template-columns: 1fr auto; gap: 0 16px; }
+  .floor-head svg { grid-column: 2; grid-row: 1 / span 2; margin: 0; width: 104px; height: 104px; }
+  .floor ul li:first-child { border-top: 1px solid rgb(28 17 54 / .35); }
+  .keeps { columns: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .sky, .lines, .star text, .star .dot { transition: none !important; }
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#catalogo">Saltar al catálogo</a>
+<header class="hero" id="hero">
+  <div class="top"><span>Skill gratuita para Claude Code</span><nav aria-label="Principal"><a href="#catalogo">Catálogo</a><a href="#como">Cómo decide</a><a href="#instalar">Instalar</a></nav></div>
+  <h1 class="word">Cosmos</h1>
+  <div class="disc" aria-hidden="true"><svg id="map" viewBox="-500 -500 1000 1000"></svg></div>
+  <div class="word flip" aria-hidden="true"><span>Cosmos</span></div>
+  <div class="pitch">
+    <p class="lead">Dile a Claude qué quieres. Cosmos elige la herramienta entre 33 y la usa por ti.</p>
+    <div class="floors" id="picker" role="group" aria-label="Elige un tipo de tarea">
+      <button type="button" data-go="video" aria-pressed="true">Vídeo</button><button type="button" data-go="design" aria-pressed="false">Diseño</button><button type="button" data-go="marketing" aria-pressed="false">Marketing</button><button type="button" data-go="tokens" aria-pressed="false">Tokens</button><button type="button" data-go="code" aria-pressed="false">Código</button><button type="button" data-go="research" aria-pressed="false">Investigación</button>
+    </div>
+    <div class="answer" id="answer" aria-live="polite"><q>Cosmos, hazme un vídeo de 15 segundos para lanzar mi app</q><strong>HyperFrames</strong><span>HTML convertido en MP4: motion graphics, promos y subtítulos.</span></div>
+    <a class="cta" href="#instalar">Instalar Cosmos</a>
+  </div>
+</header>
+<main>
+  <section class="wrap" id="catalogo">
+    <h2>Todo el catálogo, en seis constelaciones</h2>
+    <p class="intro">33 herramientas de otros autores y una técnica de diseño. Cada nombre lleva a su origen.</p>
+    <section class="floor" id="video" data-floor="video">
+      <div class="floor-head"><h3>Vídeo</h3><p>Para crear, editar, animar, resumir o entender un vídeo.</p></div>
+      <ul>
+        <li data-tool="hyperframes"><b><a href="https://github.com/heygen-com/hyperframes">HyperFrames</a></b><span>HTML convertido en MP4: motion graphics, promos y subtítulos.</span></li>
+        <li data-tool="openmontage"><b><a href="https://github.com/OpenMontageInc/OpenMontage">OpenMontage</a></b><span>Un estudio entero: guion, metraje, voz, música y montaje.</span></li>
+        <li data-tool="claude-video"><b><a href="https://github.com/bradautomates/claude-video">Claude Video</a></b><span>Claude ve el vídeo: fotogramas y transcripción.</span></li>
+        <li data-tool="remotion"><b><a href="https://github.com/remotion-dev/skills">Remotion</a></b><span>Vídeos hechos con React.</span></li>
+        <li data-tool="lemo-opuscar"><b><a href="https://github.com/lemomo-ai/lemo-opuscar">Lemo-Opuscar</a></b><span>99 estilos de cine animados con código, sin modelo de vídeo.</span></li>
+        <li data-tool="video-lens"><b><a href="https://github.com/kar2phi/video-lens">Video Lens</a></b><span>De un enlace de YouTube a un informe.</span></li>
+        <li data-tool="video-use"><b><a href="https://github.com/browser-use/video-use">Video Use</a></b><span>Edita tu metraje hablando con Claude.</span></li>
+        <li data-tool="open-higgsfield"><b><a href="https://github.com/mojomast/open-higgsfield-skills">Open Higgsfield</a></b><span>De una frase a un corto con modelos abiertos. Pide una GPU grande o Google Colab.</span></li>
+      </ul>
+    </section>
+    <section class="floor" id="design" data-floor="design">
+      <div class="floor-head"><h3>Diseño</h3><p>Para una web, una pantalla, un póster o unas diapositivas.</p></div>
+      <ul>
+        <li data-tool="impeccable"><b><a href="https://github.com/pbakaus/impeccable">Impeccable</a></b><span>Vocabulario de diseño: pulir, criticar, auditar.</span></li>
+        <li data-tool="taste"><b><a href="https://github.com/Leonxlnx/taste-skill">Taste</a></b><span>Dirección de arte para huir de la web genérica.</span></li>
+        <li data-tool="ui-ux-pro-max"><b><a href="https://github.com/nextlevelbuilder/ui-ux-pro-max-skill">UI UX Pro Max</a></b><span>Buscador de estilos, paletas, fuentes y reglas de UX.</span></li>
+        <li data-tool="ppt-master"><b><a href="https://github.com/hugohe3/ppt-master">PPT Master</a></b><span>De un documento a un PowerPoint editable.</span></li>
+        <li data-tool="anti-ui-slop"><b><a href="https://github.com/github/awesome-copilot">Anti UI Slop</a></b><span>Último control antes de entregar una interfaz.</span></li>
+        <li data-tool="web-design-guidelines"><b><a href="https://github.com/vercel-labs/agent-skills">Web Design Guidelines</a></b><span>Audita tu código con las reglas de interfaz de Vercel.</span></li>
+        <li data-tool="canvas-design"><b><a href="https://github.com/anthropics/skills">Canvas Design</a></b><span>Pósters y arte estático en PNG o PDF.</span></li>
+        <li data-tool="expensive-site"><b><a href="https://github.com/LukOffMon/HighPerformanceClaude/blob/main/skills/cosmos/references/design.md">Seis prompts para una web cara</a></b><span>Una técnica, no un plugin: seis prompts para una web que parezca cara.</span></li>
+      </ul>
+    </section>
+    <section class="floor" id="marketing" data-floor="marketing">
+      <div class="floor-head"><h3>Marketing</h3><p>Para que te encuentren, te lean y te compren.</p></div>
+      <ul>
+        <li data-tool="marketing-skills"><b><a href="https://github.com/coreyhaines31/marketingskills">Marketing Skills</a></b><span>Unas 50 skills: SEO, buscadores con IA, contenidos, precios y más.</span></li>
+        <li data-tool="claude-ads"><b><a href="https://github.com/AgriciDaniel/claude-ads">Claude Ads</a></b><span>Audita cuentas de Google, Meta, TikTok y otras plataformas.</span></li>
+        <li data-tool="humanizer"><b><a href="https://github.com/blader/humanizer">Humanizer</a></b><span>Quita a un texto las marcas de IA.</span></li>
+        <li data-tool="last30days"><b><a href="https://github.com/mvanhorn/last30days-skill">Last 30 Days</a></b><span>Lo que se ha dicho de un tema este último mes.</span></li>
+      </ul>
+    </section>
+    <section class="floor" id="tokens" data-floor="tokens">
+      <div class="floor-head"><h3>Tokens</h3><p>Para gastar menos y recordar más.</p></div>
+      <ul>
+        <li data-tool="ponytail"><b><a href="https://github.com/DietrichGebert/ponytail">Ponytail</a></b><span>Escribe solo el código necesario.</span></li>
+        <li data-tool="caveman"><b><a href="https://github.com/JuliusBrussee/caveman">Caveman</a></b><span>Respuestas muy cortas, con todos los datos.</span></li>
+        <li data-tool="claude-mem"><b><a href="https://github.com/thedotmack/claude-mem">claude-mem</a></b><span>Guarda tus sesiones y las recuerda. Se instala apagada.</span></li>
+        <li data-tool="headroom"><b><a href="https://github.com/headroomlabs-ai/headroom">Headroom</a></b><span>Comprime la salida de las herramientas. Se instala apagada.</span></li>
+      </ul>
+    </section>
+    <section class="floor" id="code" data-floor="code">
+      <div class="floor-head"><h3>Código</h3><p>Para planificar, construir, depurar o entender un repo.</p></div>
+      <ul>
+        <li data-tool="superpowers"><b><a href="https://github.com/obra/superpowers">Superpowers</a></b><span>Método completo: idea, plan, tests, depuración y revisión.</span></li>
+        <li data-tool="gstack"><b><a href="https://github.com/garrytan/gstack">gstack</a></b><span>Revisión, QA y entrega con pruebas.</span></li>
+        <li data-tool="karpathy-skills"><b><a href="https://github.com/multica-ai/andrej-karpathy-skills">Karpathy Skills</a></b><span>Cuatro reglas contra los errores típicos de la IA al programar.</span></li>
+        <li data-tool="graphify"><b><a href="https://github.com/Graphify-Labs/graphify">Graphify</a></b><span>Tu código y tus documentos, como un mapa que se consulta.</span></li>
+        <li data-tool="grill-me"><b><a href="https://github.com/mattpocock/skills">Grill Me</a></b><span>Te interroga hasta que el plan aguanta.</span></li>
+      </ul>
+    </section>
+    <section class="floor" id="research" data-floor="research">
+      <div class="floor-head"><h3>Investigación</h3><p>Para leer internet y encontrar o vigilar otras skills.</p></div>
+      <ul>
+        <li data-tool="agent-reach"><b><a href="https://github.com/Panniantong/Agent-Reach">Agent Reach</a></b><span>Lee Reddit, YouTube, GitHub, X y más sin API de pago.</span></li>
+        <li data-tool="agent-browser"><b><a href="https://github.com/vercel-labs/agent-browser">Agent Browser</a></b><span>Maneja un navegador desde la terminal.</span></li>
+        <li data-tool="find-skills"><b><a href="https://github.com/vercel-labs/skills">Find Skills</a></b><span>Encuentra una skill para lo que necesitas.</span></li>
+        <li data-tool="skillspector"><b><a href="https://github.com/NVIDIA/SkillSpector">SkillSpector</a></b><span>Analiza la seguridad de una skill antes de instalarla.</span></li>
+        <li data-tool="freellmapi"><b><a href="https://github.com/tashfeenahmed/freellmapi">FreeLLMAPI</a></b><span>Una sola entrada a muchos modelos gratuitos.</span></li>
+      </ul>
+    </section>
+  </section>
+  <section class="wrap night how" id="como">
+    <h2>Una tarea, una guía, una herramienta</h2>
+    <ol>
+      <li><b>Nombra lo que quieres conseguir</b> y busca a qué constelación pertenece.</li>
+      <li><b>Lee solo esa guía.</b> Ahí está cuál conviene cuando varias hacen casi lo mismo, y qué límites tiene.</li>
+      <li><b>Usa una herramienta, casi nunca dos.</b> Si no la tienes, te dice qué aporta y te ofrece instalarla.</li>
+    </ol>
+    <ul class="keeps">
+      <li><b>Respeta lo que ya tenías.</b> No sobrescribe tus skills, y al desinstalar quita solo lo que instaló Cosmos.</li>
+      <li><b>Enseña el plan antes de tocar nada.</b> El simulacro lista cada paso y cada aviso.</li>
+      <li><b>Lo delicado llega apagado.</b> claude-mem graba tus sesiones y Headroom desvía el tráfico por un proxy local: los enciendes tú.</li>
+      <li><b>Enciende solo lo que usas.</b> Di «Cosmos, céntrate en vídeo» y apaga los plugins de las demás constelaciones.</li>
+    </ul>
+  </section>
+  <section class="wrap night get" id="instalar">
+    <h2>Instálalo en dos pasos</h2>
+    <div class="steps">
+      <div>
+        <h3>1. Añade la skill</h3>
+        <p>Escribe esto en Claude Code y abre una sesión nueva. Cosmos viene dentro del plugin <b>hpc</b>.</p>
+        <div class="cmd"><code tabindex="0">/plugin marketplace add LukOffMon/HighPerformanceClaude</code><button type="button">Copiar</button></div>
+        <div class="cmd"><code tabindex="0">/plugin install hpc@high-performance-claude</code><button type="button">Copiar</button></div>
+      </div>
+      <div>
+        <h3>2. Pídele las herramientas</h3>
+        <p>Una constelación, una herramienta suelta o todas. Mejor empieza por la que vayas a usar hoy.</p>
+        <div class="cmd"><code tabindex="0">/hpc:cosmos instala las herramientas de vídeo</code><button type="button">Copiar</button></div>
+        <div class="cmd"><code tabindex="0">/hpc:cosmos instala todo</code><button type="button">Copiar</button></div>
+      </div>
+    </div>
+    <p class="note">Necesitas Git, Python 3.9 o posterior, Node y uv. Algunas herramientas piden algo tuyo, como una clave de API, una GPU o un último paso de configuración: Cosmos te avisa de cuáles. <a href="https://github.com/LukOffMon/HighPerformanceClaude#-cosmos">Instalador de terminal y detalles en GitHub</a>.</p>
+  </section>
+</main>
+<footer>
+  <p>Cosmos no redistribuye ninguna herramienta: las descarga de su origen. Cada una es de su autor y tiene su propia licencia.</p>
+  <nav aria-label="Más"><a href="https://github.com/LukOffMon/HighPerformanceClaude">Código en GitHub</a><a href="../">Iceberg</a><a href="../cekmecon/">GeekMcON</a></nav>
+</footer>
+<script>
+(() => {
+  const NS = "http://www.w3.org/2000/svg", $ = (s, r = document) => r.querySelector(s);
+  const el = (n, a, p) => { const e = document.createElementNS(NS, n); for (const k in a) e.setAttribute(k, a[k]); if (p) p.append(e); return e; };
+  // Star positions with the floor's sector pointing left, in catalog order (the line follows this order).
+  const SHAPES = {
+    video: [[-372, -150], [-296, -108], [-404, -64], [-262, -26], [-356, 14], [-236, 54], [-384, 98], [-330, 144]],
+    design: [[-318, -146], [-392, -104], [-284, -62], [-400, -20], [-240, 20], [-330, 60], [-270, 102], [-376, 146]],
+    marketing: [[-390, -84], [-280, -34], [-366, 30], [-250, 88]],
+    tokens: [[-270, -92], [-384, -46], [-300, 22], [-396, 84]],
+    code: [[-380, -120], [-268, -72], [-340, -8], [-236, 48], [-372, 112]],
+    research: [[-290, -118], [-396, -66], [-262, -14], [-370, 46], [-300, 116]],
+  };
+  const ROUTES = {
+    video: ["hyperframes", "Cosmos, hazme un vídeo de 15 segundos para lanzar mi app"],
+    design: ["impeccable", "Cosmos, rediseña mi página de precios"],
+    marketing: ["marketing-skills", "Cosmos, averigua por qué mi web no sale en Google"],
+    tokens: ["ponytail", "Cosmos, haz esto con el mínimo código posible"],
+    code: ["superpowers", "Cosmos, planifica esta función y constrúyela con tests"],
+    research: ["agent-reach", "Cosmos, mira qué opinan en Reddit de este producto"],
+  };
+  const floors = Object.keys(SHAPES), map = $("#map");
+  const row = id => $(`[data-tool="${id}"]`);
+  el("circle", { r: 500, fill: "var(--ink)" }, map);
+  const sky = el("g", { class: "sky" }, map);
+  for (const r of [120, 245, 432]) el("circle", { r, fill: "none", stroke: "var(--star)", "stroke-opacity": r > 400 ? .7 : .22, "stroke-width": 1.2 }, sky);
+  let ticks = "";
+  for (let d = 0; d < 360; d += 2) {
+    const a = d * Math.PI / 180, o = d % 10 ? 440 : 447, c = Math.cos(a), s = Math.sin(a);
+    ticks += `M${(c * 432).toFixed(1)} ${(s * 432).toFixed(1)}L${(c * o).toFixed(1)} ${(s * o).toFixed(1)}`;
+  }
+  el("path", { d: ticks, stroke: "var(--star)", "stroke-width": 1.2, "stroke-opacity": .7 }, sky);
+  let seed = 7; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+  for (let i = 0; i < 210; i++) {
+    const a = rnd() * 6.2832, r = 425 * Math.sqrt(rnd());
+    el("circle", { class: "dust", cx: (r * Math.cos(a)).toFixed(1), cy: (r * Math.sin(a)).toFixed(1), r: (.7 + rnd() * 1.3).toFixed(1) }, sky);
+  }
+  const defs = el("defs", {}, map);
+  el("path", { id: "arc", d: "M0 460A460 460 0 0 1 0 -460" }, defs);
+  floors.forEach((f, i) => {
+    const turn = i * 60, con = el("g", { class: "con", "data-floor": f, transform: `rotate(${turn})` }, sky);
+    for (const s of [-30]) { const a = (180 + s) * Math.PI / 180; el("line", { x1: 120 * Math.cos(a), y1: 120 * Math.sin(a), x2: 432 * Math.cos(a), y2: 432 * Math.sin(a), stroke: "var(--star)", "stroke-opacity": .22, "stroke-width": 1.2 }, con); }
+    const t = el("text", { class: "rim", "text-anchor": "middle" }, con), tp = el("textPath", { href: "#arc", startOffset: "50%" }, t);
+    tp.textContent = $(`#${f} h3`).textContent;
+    const pts = SHAPES[f];
+    el("polyline", { class: "lines", points: pts.join(" ") }, con);
+    const mini = el("svg", { viewBox: "-480 -200 400 400", "aria-hidden": "true" });
+    el("circle", { cx: -280, cy: 0, r: 200, fill: "var(--ink)" }, mini);
+    const mg = el("g", { transform: "translate(-280 0) scale(.94) translate(320 0)" }, mini);
+    el("polyline", { points: pts.join(" "), fill: "none", stroke: "var(--star)", "stroke-width": 3 }, mg);
+    document.querySelectorAll(`#${f} [data-tool]`).forEach((li, k) => {
+      const id = li.dataset.tool, [x, y] = pts[k], lead = ROUTES[f][0] === id, r = lead ? 10 : 6.5;
+      const g = el("g", { class: "star", "data-star": id, transform: `translate(${x} ${y})` }, con);
+      el("circle", { r: 24, fill: "transparent" }, g);
+      el("circle", { class: "dot", r }, g); el("circle", { class: "ring", r: 18 }, g);
+      const un = el("g", { transform: `rotate(${-turn})` }, g), up = el("g", { class: "up" }, un);
+      const tx = el("text", { x: 26, y: 6 }, up); tx.textContent = $("b", li).textContent;
+      g.addEventListener("click", () => pick(f, id));
+      el("circle", { cx: x, cy: y, r: lead ? 15 : 10, fill: lead ? "var(--white)" : "var(--star)" }, mg);
+    });
+    $(`#${f} .floor-head`).append(mini);
+  });
+  let now = 0;
+  function pick(f, id) {
+    const i = floors.indexOf(f), [first, ask] = ROUTES[f];
+    let to = -i * 60; to += Math.round((now - to) / 360) * 360; now = to;      // shortest way round
+    map.style.setProperty("--turn", to + "deg");
+    id = id || first;
+    map.querySelectorAll(".con").forEach(c => c.classList.toggle("on", c.dataset.floor === f));
+    map.querySelectorAll(".star").forEach(s => s.classList.toggle("pick", s.dataset.star === id));
+    document.querySelectorAll("#picker button").forEach(b => b.setAttribute("aria-pressed", b.dataset.go === f));
+    const li = row(id), a = $("#answer"), q = document.createElement("q"), n = document.createElement("strong"), d = document.createElement("span");
+    q.textContent = id === first ? ask : `Cosmos, usa ${$("b", li).textContent}`; n.textContent = $("b", li).textContent; d.textContent = $("span", li).textContent;
+    a.replaceChildren(q, n, d);
+  }
+  $("#picker").addEventListener("click", e => { const b = e.target.closest("button"); if (b) pick(b.dataset.go); });
+  now = 100; map.style.setProperty("--turn", "100deg");
+  getComputedStyle(sky).transform;      // settle the start angle so the first pick animates
+  pick("video");
+  document.querySelectorAll(".cmd button").forEach(b => b.addEventListener("click", async () => {
+    const code = b.previousElementSibling;
+    try { await navigator.clipboard.writeText(code.textContent); b.textContent = "Copiado"; }
+    catch { getSelection().selectAllChildren(code); b.textContent = "Ctrl+C"; }
+    setTimeout(() => b.textContent = "Copiar", 1800);
+  }));
+})();
+</script>
+</body>
+</html>

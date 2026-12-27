@@ -37,6 +37,13 @@ class Catalog(unittest.TestCase):
             name = re.sub(r" (skills?|\(.*\)|for .*)$", "", t["name"]).lower()
             self.assertIn("six prompts" if t["id"] == "expensive-site" else name, guide)
 
+    def test_site_lists_every_tool(self):
+        page = (SKILL.parents[1] / "site" / "cosmos.html").read_text(encoding="utf-8")
+        self.assertEqual(sorted(re.findall(r'data-tool="([\w-]+)"><', page)), sorted(cosmos.TOOLS))
+        for t in cosmos.TOOLS.values():
+            if t.get("repo"):
+                self.assertIn(f'href="https://github.com/{t["repo"]}"', page)
+
 
 class Installer(unittest.TestCase):
     def setUp(self):
