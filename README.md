@@ -119,6 +119,8 @@ Sitio (el rollo que se desenrolla): https://lukoffmon.github.io/HighPerformanceC
 
 ## 🌌 Cosmos
 
+**Sitio: https://lukoffmon.github.io/HighPerformanceClaude/cosmos/** — fuente en `site/cosmos.html`.
+
 Una skill que reúne **33 herramientas de terceros** (skills, plugins y CLIs) y una técnica de diseño, y sabe cuál usar en cada momento. Di **`Cosmos`** antes de tu tarea o usa `/hpc:cosmos <tarea>`: elige la herramienta, lee su guía y la usa. Están ordenadas en seis plantas:
 
 | Planta | Herramientas |
@@ -257,7 +259,7 @@ En [`evals/scenarios.md`](evals/scenarios.md) hay 12 escenarios para comparar se
 ```bash
 python3 tools/validate.py     # valida frontmatter, límites, enlaces, manifiestos, agentes, comandos, zip
 python3 tools/package.py      # regenera dist/*.zip, uno por skill (determinista)
-python3 tools/build_site.py   # regenera docs/ (iceberg y cekmecon) desde site/
+python3 tools/build_site.py   # regenera docs/ (iceberg, cekmecon y cosmos) desde site/
 python3 -m unittest discover -s apps/cekmecon/tests   # pruebas de la app GeekMcON
 python3 -m unittest discover -s tools/tests           # pruebas de Cosmos
 python3 tools/token_report.py # coste en tokens: siempre cargado / al activarse / bajo demanda
@@ -287,7 +289,7 @@ La CI (`.github/workflows/validate.yml`) ejecuta todo esto en cada push. Reglas 
 ├── commands/              13 comandos
 ├── tools/                 validate.py · package.py · build_site.py · token_report.py
 ├── evals/                 scenarios.md
-├── site/ · docs/          sitios del iceberg y de GeekMcON (fuente · GitHub Pages)
+├── site/ · docs/          sitios del iceberg, de GeekMcON y de Cosmos (fuente · GitHub Pages)
 ├── dist/                  high-performance.zip · iceberg.zip · cekmecon.zip · cosmos.zip (para claude.ai)
 ├── install.sh
 ├── install-cosmos.sh · install-cosmos.ps1

@@ -1,6 +1,8 @@
 # Changelog
 
 ## [Unreleased]
+### Added
+- **Cosmos site** (`site/cosmos.html`, published at `/cosmos/`): an interactive star chart of the 33 tools, the full catalog in Spanish, how Cosmos chooses, and how to install it. Linked from the Iceberg page and the README.
 
 ## [1.6.0] - 2026-12-27
 ### Added

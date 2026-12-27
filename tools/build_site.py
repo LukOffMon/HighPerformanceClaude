@@ -3,6 +3,7 @@
 
   site/iceberg.html   -> docs/index.html
   site/cekmecon.html  -> docs/cekmecon/index.html
+  site/cosmos.html    -> docs/cosmos/index.html
   apps/cekmecon/cekmecon/ui + site/cekmecon-app  -> docs/cekmecon/app/   (GeekMcON Web: the desktop window
                                                     running in the browser, offline-capable PWA)
 
@@ -19,7 +20,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 SITE, DOCS = ROOT / "site", ROOT / "docs"
-PAGES = {"iceberg": DOCS / "index.html", "cekmecon": DOCS / "cekmecon" / "index.html"}
+PAGES = {"iceberg": DOCS / "index.html", "cekmecon": DOCS / "cekmecon" / "index.html",
+         "cosmos": DOCS / "cosmos" / "index.html"}
 HEAD = (
     '<!doctype html>\n<html lang="es">\n<head>\n<meta charset="utf-8">\n'
     '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">\n'
