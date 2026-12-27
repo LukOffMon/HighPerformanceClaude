@@ -1,6 +1,13 @@
 # Changelog
 
 ## [Unreleased]
+
+## [1.6.0] - 2026-12-27
+### Added
+- **Cosmos.** A skill (`cosmos`) and command (`/hpc:cosmos`) that route a job to the right third-party skill, plugin or CLI, with one short guide per floor: video, design, marketing, tokens, code, research. `scripts/catalog.json` lists 33 tools and one design technique, with source repo, install steps and warnings.
+- `scripts/cosmos.py` (standard library only): `list`, `status`, `install`, `focus`, `on`, `off`, `path`, `uninstall`, `scan`. Copied skills and libraries are pinned to a reviewed commit; plugins follow their marketplace. Nothing the user already has is overwritten; uninstall removes only what Cosmos installed. claude-mem and Headroom are installed switched off.
+- `install-cosmos.sh` and `install-cosmos.ps1`: one command for everything, or by floor or tool, with a dry run.
+
 ### Changed
 - **GeekMcON 1.3.5 — sharper memory.** Search drops Spanish and English stopwords, ranks notes with every word first and uses prefixes only for words of 4+ letters ("como se instala" no longer matched *comodín*). Results from Decisions, Lessons and Log carry the matching lines with their numbers. The memory pack puts what matches the task first, so old relevant lessons are no longer cut, and lists decisions and lessons newest first. Map.md gains a Git section (branch, uncommitted changes, recent commits) and lists pyproject and root scripts as commands; file counts skip `.venv` and `node_modules`, so opening a project is faster. Claude scratch folders no longer create permanent drawers. `cekmecon_read` with an unknown title gives a clear error. The web version uses the same search rules.
 - **GeekMcON 1.3.4 — themes that behave.** The theme studio changes the state at once and only animates the painting: it no longer marks the previous theme after a click, and quick clicks are no longer dropped. Keyboard focus stays put. Text on accent buttons picks black or white by contrast (white on light pinks, oranges and lilacs was 2:1), and accent-coloured text is adjusted to 4.5:1 for any accent; checked on 12 presets × light/dark × 6 accents. Site on phones: Rollito's bubble hides after a few seconds instead of covering the text, the sideways index fades at the edge, bigger touch targets.

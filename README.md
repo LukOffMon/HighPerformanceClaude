@@ -117,6 +117,50 @@ Sitio (el rollo que se desenrolla): https://lukoffmon.github.io/HighPerformanceC
 
 ---
 
+## 🌌 Cosmos
+
+Una skill que reúne **33 herramientas de terceros** (skills, plugins y CLIs) y una técnica de diseño, y sabe cuál usar en cada momento. Di **`Cosmos`** antes de tu tarea o usa `/hpc:cosmos <tarea>`: elige la herramienta, lee su guía y la usa. Están ordenadas en seis plantas:
+
+| Planta | Herramientas |
+|---|---|
+| **video** | HyperFrames · OpenMontage · Claude Video · Remotion · Lemo-Opuscar · Video Lens · Video Use · Open Higgsfield |
+| **design** | Impeccable · Taste · UI UX Pro Max · PPT Master · Anti UI Slop · Web Design Guidelines · Canvas Design · los seis prompts para una web que parezca cara |
+| **marketing** | Marketing Skills (incluye SEO Audit, AI SEO, Content Strategy y Pricing) · Claude Ads · Humanizer · Last 30 Days |
+| **tokens** | Ponytail · Caveman · claude-mem · Headroom |
+| **code** | Superpowers · gstack · Karpathy Skills · Graphify · Grill Me |
+| **research** | Agent Reach · Agent Browser · Find Skills · SkillSpector · FreeLLMAPI |
+
+### Instalador
+
+Necesita Git, Python 3.9+, Node, [uv](https://docs.astral.sh/uv/) y Claude Code.
+
+```powershell
+.\install-cosmos.ps1 -DryRun       # Windows: ver el plan sin tocar nada
+.\install-cosmos.ps1               # instalar todo
+.\install-cosmos.ps1 video design  # solo esas plantas (o herramientas sueltas)
+```
+
+En macOS, Linux o Git Bash: `./install-cosmos.sh`, con `--dry-run` y los mismos nombres.
+
+Después, desde Claude o con `python skills/cosmos/scripts/cosmos.py`:
+
+| Comando | Qué hace |
+|---|---|
+| `status` | Qué está instalado, apagado o falta |
+| `focus video` | Enciende solo los plugins de esa planta (`focus all` los vuelve a encender) |
+| `on` / `off <herramienta>` | Enciende o apaga un plugin |
+| `scan <carpeta>` | Pasa SkillSpector por una skill antes de instalarla |
+| `uninstall <herramienta, planta o all>` | Quita solo lo que instaló Cosmos |
+
+### Lo que conviene saber
+
+- **claude-mem y Headroom se instalan apagados.** El primero graba cada llamada a herramientas y envía analíticas anónimas por defecto; el segundo pasa el tráfico de Claude por un proxy local. Enciéndelos con `on` si los quieres.
+- **Algunas piden un paso tuyo**: gstack (`/gstack-setup`), Video Use (clave de ElevenLabs), FreeLLMAPI (tus claves gratuitas), Open Higgsfield (ComfyUI con 16 GB de VRAM o Google Colab), OpenMontage (preparar el proyecto).
+- Las skills copiadas y las bibliotecas quedan fijadas al commit indicado en el catálogo. Los plugins siguen la versión de su marketplace.
+- Cada herramienta es de su autor y tiene su licencia (`catalog.json`). Este repo no las redistribuye: las descarga de su origen.
+
+---
+
 ## Uso
 
 **Automático.** La skill se activa sola en cualquier tarea de programación. No tienes que hacer nada.
@@ -133,6 +177,7 @@ Sitio (el rollo que se desenrolla): https://lukoffmon.github.io/HighPerformanceC
 | `/hpc:debug <síntoma>` | Depuración científica: reproducir → aislar → hipótesis → causa raíz → arreglo → test de regresión |
 | `/hpc:review [objetivo]` | Revisión del diff con hallazgos verificados por gravedad (con `path:línea`) |
 | `/hpc:iceberg <tarea>` | Modo Iceberg: descenso adaptado a la tarea → brief → construcción verificada por partes |
+| `/hpc:cosmos <tarea>` | Elige la skill o el plugin adecuado y lo usa; también instala y enciende herramientas |
 | `/hpc:obsidian` | Conecta tu vault de Obsidian como memoria de Claude (perfil, proyectos, briefs, lecciones) |
 | `/hpc:setup` | Revisa qué MCP, plugins y permisos le faltan al proyecto y los propone |
 | `/hpc:handoff` | Guarda el estado de la sesión para retomarla tras una compactación o en otra sesión |
@@ -214,6 +259,7 @@ python3 tools/validate.py     # valida frontmatter, límites, enlaces, manifiest
 python3 tools/package.py      # regenera dist/*.zip, uno por skill (determinista)
 python3 tools/build_site.py   # regenera docs/ (iceberg y cekmecon) desde site/
 python3 -m unittest discover -s apps/cekmecon/tests   # pruebas de la app GeekMcON
+python3 -m unittest discover -s tools/tests           # pruebas de Cosmos
 python3 tools/token_report.py # coste en tokens: siempre cargado / al activarse / bajo demanda
 claude plugin validate .      # validación oficial de Claude Code
 ```
@@ -229,17 +275,22 @@ La CI (`.github/workflows/validate.yml`) ejecuta todo esto en cada push. Reglas 
 │   ├── SKILL.md
 │   ├── references/        depth-probes.md · toolbelt.md
 │   └── scripts/           vault.py (Obsidian) · toolbelt.py (herramientas y permisos)
+├── skills/cosmos/
+│   ├── SKILL.md
+│   ├── references/        una guía por planta: video · design · marketing · tokens · code · research
+│   └── scripts/           cosmos.py (instalador) · catalog.json (herramientas)
 ├── skills/high-performance/
 │   ├── SKILL.md
 │   ├── references/        11 guías bajo demanda
 │   └── scripts/           repo_brief.py · checks.py · hpc_detect.py
 ├── agents/                hpc-scout.md · hpc-critic.md
-├── commands/              12 comandos
+├── commands/              13 comandos
 ├── tools/                 validate.py · package.py · build_site.py · token_report.py
 ├── evals/                 scenarios.md
 ├── site/ · docs/          sitios del iceberg y de GeekMcON (fuente · GitHub Pages)
-├── dist/                  high-performance.zip · iceberg.zip · cekmecon.zip (para claude.ai)
+├── dist/                  high-performance.zip · iceberg.zip · cekmecon.zip · cosmos.zip (para claude.ai)
 ├── install.sh
+├── install-cosmos.sh · install-cosmos.ps1
 └── CLAUDE.md
 ```
 

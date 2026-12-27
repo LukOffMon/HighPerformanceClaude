@@ -2,6 +2,7 @@ dist/*
 !dist/high-performance.zip
 !dist/iceberg.zip
 !dist/cekmecon.zip
+!dist/cosmos.zip
 __pycache__/
 *.pyc
 .DS_Store

@@ -19,6 +19,7 @@ jobs:
           python3 skills/high-performance/scripts/repo_brief.py .
           python3 skills/high-performance/scripts/checks.py || test $? -eq 2
           python3 skills/iceberg/scripts/toolbelt.py .
+          ./install-cosmos.sh --dry-run
           V="$(mktemp -d)"; export OBSIDIAN_VAULT="$V"
           python3 skills/iceberg/scripts/vault.py init
           echo "Goal: smoke test" | python3 skills/iceberg/scripts/vault.py save --title "CI smoke" --project hpc
@@ -27,9 +28,11 @@ jobs:
           python3 skills/iceberg/scripts/vault.py recall "smoke test" | grep -q "CI smoke"
       - name: GeekMcON app tests (vault, organizer, HTTP app, pairing, MCP bridge)
         run: python3 -m unittest discover -s apps/cekmecon/tests -v
+      - name: Cosmos tests (catalog and installer, every external command faked)
+        run: python3 -m unittest discover -s tools/tests -v
       - name: Smoke-test installer
         run: |
-          HOME="$(mktemp -d)" bash -c './install.sh && test -f "$HOME/.claude/skills/high-performance/SKILL.md" && test -f "$HOME/.claude/skills/iceberg/scripts/vault.py" && test -f "$HOME/.claude/skills/cekmecon/SKILL.md" && ./install.sh --uninstall'
+          HOME="$(mktemp -d)" bash -c './install.sh && test -f "$HOME/.claude/skills/high-performance/SKILL.md" && test -f "$HOME/.claude/skills/iceberg/scripts/vault.py" && test -f "$HOME/.claude/skills/cekmecon/SKILL.md" && test -f "$HOME/.claude/skills/cosmos/scripts/catalog.json" && ./install.sh --uninstall'
       - uses: actions/upload-artifact@v4
         with:
           name: claude-ai-skills
